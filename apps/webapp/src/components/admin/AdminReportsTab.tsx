@@ -237,8 +237,7 @@ export function AdminReportsTab(p: AdminReportsTabProps) {
                   </div>
                   {legalRecord.senderUsername ? (
                     <div>
-                      یوزرنیم:{' '}
-                      <span className="handle-ltr">@{legalRecord.senderUsername}</span>
+                      یوزرنیم: <span className="handle-ltr">@{legalRecord.senderUsername}</span>
                     </div>
                   ) : null}
                   <div className="text-muted" style={{ fontSize: 11 }}>
@@ -264,7 +263,9 @@ export function AdminReportsTab(p: AdminReportsTabProps) {
                           setFeedback(`پرونده ${res.record.caseId} با موفقیت در AuditLog ثبت شد.`);
                         })
                         .catch(() => {
-                          setFeedback('دسترسی به پرونده ناموفق بود (دلیل باید حداقل ۵ کاراکتر باشد).');
+                          setFeedback(
+                            'دسترسی به پرونده ناموفق بود (دلیل باید حداقل ۵ کاراکتر باشد).',
+                          );
                         });
                     }}
                   >

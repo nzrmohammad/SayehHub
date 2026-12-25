@@ -226,7 +226,7 @@ export async function updateShareLinkLimits(
 
 export async function deleteShareLink(userId: string, linkId: string): Promise<boolean> {
   const result = await prisma.shareLink.deleteMany({
-    where: { id: linkId, userId, isDefault: false },
+    where: { id: linkId, userId },
   });
   return result.count > 0;
 }

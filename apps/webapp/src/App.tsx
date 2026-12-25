@@ -117,7 +117,7 @@ export function App() {
         <header className="top-header">
           <div>
             <h1 className="brand-title">{strings.brand}</h1>
-            <p className="brand-subtitle">{strings.subtitleUser}</p>
+            {strings.subtitleUser ? <p className="brand-subtitle">{strings.subtitleUser}</p> : null}
           </div>
           <span className="badge-accent">
             {preview ? strings.previewBadge : strings.onlineBadge}

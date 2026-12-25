@@ -1,6 +1,5 @@
-import { randomBytes } from 'node:crypto';
 import { prisma } from '@sayeh/db';
-import { FA_MESSAGES, LIMITS } from '@sayeh/shared';
+import { FA_MESSAGES } from '@sayeh/shared';
 
 export interface UserSummaryDTO {
   id: string;
@@ -19,13 +18,6 @@ export interface InternalLinkTarget {
   welcomePrompt: string;
   acceptsMessages: boolean;
   isSelf: boolean;
-}
-
-function generateLinkCode(): string {
-  // Base64url alphabet avoids ambiguous URL characters and matches Telegram deep-link rules.
-  return randomBytes(Math.ceil(LIMITS.LINK_CODE_LENGTH * 0.75))
-    .toString('base64url')
-    .slice(0, LIMITS.LINK_CODE_LENGTH);
 }
 
 export function getUtcDateOnly(now = new Date()): Date {
@@ -49,7 +41,7 @@ export async function upsertTelegramUser(input: {
       unreadCount: true,
       isBanned: true,
       shareLinks: {
-        where: { isDefault: true },
+        orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
         select: { id: true, code: true, prompt: true },
         take: 1,
       },
@@ -81,22 +73,12 @@ export async function upsertTelegramUser(input: {
         })
       : existing;
 
-    let defaultLink = existing.shareLinks[0];
-    defaultLink ??= await prisma.shareLink.create({
-      data: {
-        userId: current.id,
-        code: generateLinkCode(),
-        prompt: FA_MESSAGES.defaultWelcomePrompt,
-        isDefault: true,
-      },
-      select: { id: true, code: true, prompt: true },
-    });
-
+    const firstLink = existing.shareLinks[0];
     return {
       id: current.id,
-      defaultShareLinkId: defaultLink.id,
-      linkCode: defaultLink.code,
-      welcomePrompt: defaultLink.prompt,
+      defaultShareLinkId: firstLink?.id ?? '',
+      linkCode: firstLink?.code ?? '',
+      welcomePrompt: firstLink?.prompt ?? FA_MESSAGES.defaultWelcomePrompt,
       acceptsMessages: current.acceptsMessages,
       receivedCount: current.receivedCount,
       unreadCount: current.unreadCount,
@@ -111,24 +93,12 @@ export async function upsertTelegramUser(input: {
         telegramId: input.telegramId,
         username: input.username ?? null,
         firstName: input.firstName ?? null,
-        shareLinks: {
-          create: {
-            code: generateLinkCode(),
-            prompt: FA_MESSAGES.defaultWelcomePrompt,
-            isDefault: true,
-          },
-        },
       },
       select: {
         id: true,
         acceptsMessages: true,
         receivedCount: true,
         unreadCount: true,
-        shareLinks: {
-          where: { isDefault: true },
-          select: { id: true, code: true, prompt: true },
-          take: 1,
-        },
       },
     });
 
@@ -141,16 +111,11 @@ export async function upsertTelegramUser(input: {
     return user;
   });
 
-  const defaultLink = created.shareLinks[0];
-  if (!defaultLink) {
-    throw new Error('Default share link was not created for new user');
-  }
-
   return {
     id: created.id,
-    defaultShareLinkId: defaultLink.id,
-    linkCode: defaultLink.code,
-    welcomePrompt: defaultLink.prompt,
+    defaultShareLinkId: '',
+    linkCode: '',
+    welcomePrompt: FA_MESSAGES.defaultWelcomePrompt,
     acceptsMessages: created.acceptsMessages,
     receivedCount: created.receivedCount,
     unreadCount: created.unreadCount,

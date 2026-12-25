@@ -48,7 +48,7 @@ startComposer.command('start', async (ctx) => {
 
   if (payload.startsWith('ref_') && /^\d+$/.test(payload.slice(4))) {
     await registerReferralIfEligible(BigInt(payload.slice(4)), user.id);
-    const displayName = escapeHtml(from.first_name || user.linkCode);
+    const displayName = escapeHtml(from.first_name || 'دوست عزیز');
     await ctx.reply(FA_MESSAGES.welcome(displayName, user.receivedCount, user.unreadCount), {
       parse_mode: 'HTML',
       reply_markup: buildMainMenuKeyboard(user.unreadCount),
@@ -71,21 +71,21 @@ startComposer.command('start', async (ctx) => {
       return;
     }
 
-    const kb = new InlineKeyboard()
-      .text(
-        FA_MESSAGES.buttons.consentSend,
-        encodeCallback({ type: 'consent_send', linkId: target.shareLinkId }),
-      )
-      .row()
-      .text(FA_MESSAGES.buttons.cancel, encodeCallback({ type: 'cancel' }));
-    await ctx.reply(FA_MESSAGES.identifiedConsentPrompt(escapeHtml(target.welcomePrompt)), {
+    // Safe default until the new sender-identity mechanism is defined: never expose identity without disclosure.
+    await setPendingState(from.id, {
+      kind: 'send',
+      recipientId: target.recipientId,
+      shareLinkId: target.shareLinkId,
+      identifiedConsent: false,
+    });
+    await ctx.reply(FA_MESSAGES.sendPrompt(escapeHtml(target.welcomePrompt)), {
       parse_mode: 'HTML',
-      reply_markup: kb,
+      reply_markup: buildCancelKeyboard(),
     });
     return;
   }
 
-  const displayName = escapeHtml(from.first_name || user.linkCode);
+  const displayName = escapeHtml(from.first_name || 'دوست عزیز');
   await ctx.reply(FA_MESSAGES.welcome(displayName, user.receivedCount, user.unreadCount), {
     parse_mode: 'HTML',
     reply_markup: buildMainMenuKeyboard(user.unreadCount),
@@ -139,9 +139,19 @@ startComposer.on('callback_query:data', async (ctx, next) => {
       ...(from.username ? { username: from.username } : {}),
       firstName: from.first_name,
     });
+    await ctx.answerCallbackQuery();
+    if (!user.linkCode) {
+      await ctx.editMessageText(
+        'هنوز هیچ لینکی نساخته‌ای! از بخش <b>لینک‌های من</b> اولین لینک خودت را بساز.',
+        {
+          parse_mode: 'HTML',
+          reply_markup: buildBackToMenuKeyboard(),
+        },
+      );
+      return;
+    }
     const botUsername = ctx.me.username ?? env.BOT_USERNAME;
     const url = `https://t.me/${botUsername}?start=${user.linkCode}`;
-    await ctx.answerCallbackQuery();
     await ctx.editMessageText(
       FA_MESSAGES.myLink(url, escapeHtml(user.welcomePrompt), user.acceptsMessages),
       {

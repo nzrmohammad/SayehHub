@@ -208,7 +208,6 @@ export async function ensureDefaultPackages(): Promise<void> {
 }
 
 export async function listStorePackages(onlyActive = false) {
-  await ensureDefaultPackages();
   return prisma.storePackage.findMany({
     where: onlyActive ? { isActive: true } : {},
     orderBy: [{ sortOrder: 'asc' }, { createdAt: 'asc' }],

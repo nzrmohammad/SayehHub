@@ -30,12 +30,7 @@ export function SettingsAppearanceTab(p: SettingsAppearanceTabProps) {
   return (
     <div className="stack">
       <GlassCard className="row-between">
-        <div>
-          <strong>زبان مینی‌اپ</strong>
-          <div className="text-secondary" style={{ fontSize: 12 }}>
-            {props.settings.language === 'fa' ? 'فارسی (RTL)' : 'English (LTR)'}
-          </div>
-        </div>
+        <strong>زبان مینی‌اپ</strong>
         <div className="row">
           <button
             type="button"
@@ -62,7 +57,6 @@ export function SettingsAppearanceTab(p: SettingsAppearanceTabProps) {
         title="رنگ تم مینی‌اپ"
         subtitle="انتخاب تم رنگی و تم‌های اختصاصی Pro"
         icon={<Palette size={16} />}
-        defaultOpen
       >
         <div className="theme-swatch-row">
           {(Object.keys(designTokens.accentThemes) as AccentThemeId[]).map((themeId) => {

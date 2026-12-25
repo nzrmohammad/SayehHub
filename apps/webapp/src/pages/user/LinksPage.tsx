@@ -171,10 +171,7 @@ export function LinksPage() {
                 <GlassCard key={link.id} className="stack">
                   <div className="row-between">
                     <div>
-                      <strong>
-                        {link.label ?? (link.isDefault ? 'لینک اصلی' : link.code)}
-                        {link.isDefault ? ' (پیش‌فرض)' : ''}
-                      </strong>
+                      <strong>{link.label ?? link.code}</strong>
                       <div className="text-secondary" style={{ fontSize: 12 }}>
                         کلیک: {toPersianDigits(link.clickCount)} • پیام:{' '}
                         {toPersianDigits(link.messageCount)}
@@ -203,18 +200,19 @@ export function LinksPage() {
                     />
                   </div>
 
-                  <div className="row-between">
-                    <span className="mono-code">{url}</span>
-                    <Button
-                      size="sm"
-                      variant="glass"
-                      icon={<Copy size={14} />}
+                  <div className="link-copy-row">
+                    <button
+                      type="button"
+                      className="link-copy-btn"
+                      aria-label="کپی لینک"
+                      title="کپی لینک"
                       onClick={() => {
                         void handleCopy(link.code);
                       }}
                     >
-                      کپی
-                    </Button>
+                      <Copy size={15} />
+                    </button>
+                    <span className="mono-code link-copy-url">{url}</span>
                   </div>
 
                   <div className="row-between">
@@ -228,18 +226,16 @@ export function LinksPage() {
                     >
                       تنظیمات لینک
                     </Button>
-                    {!link.isDefault ? (
-                      <Button
-                        size="sm"
-                        destructive
-                        icon={<Trash2 size={14} />}
-                        onClick={() => {
-                          setDeleteTargetId(link.id);
-                        }}
-                      >
-                        حذف
-                      </Button>
-                    ) : null}
+                    <Button
+                      size="sm"
+                      destructive
+                      icon={<Trash2 size={14} />}
+                      onClick={() => {
+                        setDeleteTargetId(link.id);
+                      }}
+                    >
+                      حذف
+                    </Button>
                   </div>
                 </GlassCard>
               );

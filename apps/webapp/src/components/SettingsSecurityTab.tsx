@@ -109,7 +109,6 @@ export function SettingsSecurityTab(p: SettingsSecurityTabProps) {
             title="پاسخ خودکار (حالت سفر / Away)"
             subtitle={props.settings.autoReplyEnabled ? 'فعال' : 'غیرفعال'}
             icon={<Bell size={16} />}
-            defaultOpen
           >
             <div className="row-between">
               <span style={{ fontSize: 13 }}>ارسال پاسخ آماده هنگام دریافت پیام جدید</span>
@@ -144,7 +143,6 @@ export function SettingsSecurityTab(p: SettingsSecurityTabProps) {
             title="نوع پیام‌های مجاز"
             subtitle="کنترل دریافت عکس، ویس، ویدیو و فایل"
             icon={<Radio size={16} />}
-            defaultOpen
           >
             {MEDIA_TOGGLES.map((item) => (
               <div key={item.key} className="row-between">
@@ -169,7 +167,6 @@ export function SettingsSecurityTab(p: SettingsSecurityTabProps) {
             title="قفل امنیتی مینی‌اپ (PIN / بیومتریک)"
             subtitle={pinEnabled ? 'قفل ۴ رقمی فعال است' : 'تنظیم رمز ۴ رقمی برای این دستگاه'}
             icon={<Lock size={16} />}
-            defaultOpen
           >
             {pinEnabled ? (
               <Button
@@ -215,7 +212,6 @@ export function SettingsSecurityTab(p: SettingsSecurityTabProps) {
             title="محافظت هوشمند و ضداسپم"
             subtitle="دروازه تأیید، ضدهجوم، ضدلینک و تغییر صدای ویس"
             icon={<ShieldCheck size={16} />}
-            defaultOpen
           >
             {SECURITY_TOGGLES.map((item) => (
               <div key={item.key} className="row-between">

@@ -212,7 +212,6 @@ export function SettingsPage(props: {
               title="دعوت دوستان و امتیاز"
               subtitle={`موجودی: ${toPersianDigits(referral.creditBalance)} امتیاز • ${toPersianDigits(referral.invitedCount)} دعوت موفق`}
               icon={<Sparkles size={16} />}
-              defaultOpen
             >
               <div className="row-between">
                 <span className="mono-code">{referralUrl}</span>

@@ -70,7 +70,7 @@ export async function getAdvancedUserStats(userId: string): Promise<AdvancedUser
   return {
     peakHour,
     replyRatePercent,
-    topLinkLabel: topLink ? (topLink.label ?? topLink.code) : null,
+    topLinkLabel: topLink?.label ?? null,
     topLinkClicks: topLink?.clickCount ?? 0,
   };
 }

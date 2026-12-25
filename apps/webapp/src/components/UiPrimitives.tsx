@@ -1,6 +1,8 @@
 import { toPersianDigits } from '@sayeh/shared';
 import { Glass, Spinner } from 'glisse';
-import type { ReactNode } from 'react';
+import { CheckCircle2 } from 'lucide-react';
+import { useEffect, useState, type ReactNode } from 'react';
+import { createPortal } from 'react-dom';
 
 export function GlassCard(props: {
   children: ReactNode;
@@ -58,7 +60,34 @@ export function InlineError(props: { message: string }) {
 }
 
 export function InlineSuccess(props: { message: string }) {
-  return <div className="inline-success">{props.message}</div>;
+  const [visible, setVisible] = useState(true);
+
+  useEffect(() => {
+    setVisible(true);
+    const timer = window.setTimeout(() => {
+      setVisible(false);
+    }, 2600);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [props.message]);
+
+  if (!visible) return null;
+
+  return createPortal(
+    <div
+      className="sayeh-toast"
+      role="status"
+      aria-live="polite"
+      onClick={() => {
+        setVisible(false);
+      }}
+    >
+      <CheckCircle2 size={16} className="sayeh-toast__icon" />
+      <span>{props.message.replace(/^✅\s*/, '')}</span>
+    </div>,
+    document.body,
+  );
 }
 
 export function SectionHeader(props: { title: ReactNode; trailing?: ReactNode }) {

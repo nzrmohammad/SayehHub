@@ -97,7 +97,7 @@ export interface UiStrings {
 export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
   fa: {
     brand: 'سایه',
-    subtitleUser: 'پنل پیام‌های شناس',
+    subtitleUser: '',
     subtitleAdmin: 'پنل مدیریت مستقل',
     tabInbox: 'صندوق',
     tabLinks: 'لینک‌ها',
@@ -138,7 +138,7 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
   },
   en: {
     brand: 'Sayeh',
-    subtitleUser: 'Identified Inbox',
+    subtitleUser: '',
     subtitleAdmin: 'Standalone Admin Console',
     tabInbox: 'Inbox',
     tabLinks: 'Links',

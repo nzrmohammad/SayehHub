@@ -53,6 +53,13 @@ settingsComposer.on('callback_query:data', async (ctx, next) => {
       ...(from.username ? { username: from.username } : {}),
       firstName: from.first_name,
     });
+    if (!user.defaultShareLinkId) {
+      await ctx.answerCallbackQuery({
+        text: 'ابتدا از بخش لینک‌های من یک لینک بساز.',
+        show_alert: true,
+      });
+      return;
+    }
     await setPendingState(from.id, {
       kind: 'edit_prompt',
       shareLinkId: user.defaultShareLinkId,

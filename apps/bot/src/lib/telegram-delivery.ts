@@ -35,7 +35,9 @@ export async function deliverTelegramMessage(input: {
 
     // Telegram caps media captions at 1024 chars; send full HTML text separately if longer.
     const captionTooLong = input.captionHtml.length > 1024;
-    const mediaExtra = captionTooLong ? {} : { caption: input.captionHtml, parse_mode: 'HTML' as const, ...extra };
+    const mediaExtra = captionTooLong
+      ? {}
+      : { caption: input.captionHtml, parse_mode: 'HTML' as const, ...extra };
 
     switch (mediaType) {
       case 'PHOTO':

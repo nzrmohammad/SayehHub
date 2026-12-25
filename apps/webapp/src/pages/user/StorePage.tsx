@@ -5,6 +5,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
 import {
+  EmptyState,
   formatPersianDate,
   GlassCard,
   InlineError,
@@ -12,10 +13,11 @@ import {
   LoadingState,
   SectionHeader,
 } from '../../components/UiPrimitives';
-import type { SponsorCheckStatus, StarsStatus, TenantBotItem } from '../../types';
+import type { SponsorCheckStatus, StarsStatus, StorePackageItem, TenantBotItem } from '../../types';
 
 export function StorePage() {
   const [stars, setStars] = useState<StarsStatus | null>(null);
+  const [packages, setPackages] = useState<StorePackageItem[]>([]);
   const [sponsor, setSponsor] = useState<SponsorCheckStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -35,12 +37,16 @@ export function StorePage() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const [sRes, spRes, tnRes] = await Promise.all([
+      const [sRes, pkgRes, spRes, tnRes] = await Promise.all([
         apiClient.getStarsStatus(),
+        apiClient.listPackages(),
         apiClient.getSponsorStatus(),
         apiClient.listMyTenants(),
       ]);
       setStars(sRes);
+      setPackages(
+        pkgRes.packages.filter((p) => p.category === 'USER_PERK' || p.category === 'CREDIT_PACK'),
+      );
       setSponsor(spRes);
       setTenants(tnRes.bots);
     } catch {
@@ -131,65 +137,80 @@ export function StorePage() {
       </GlassCard>
 
       <div className="stack">
-        {stars.catalog.map((item) => {
-          const featured = item.id === 'pro_month';
-          return (
-            <GlassCard
-              key={item.id}
-              className={`stack store-card ${featured ? 'store-card--featured' : ''}`}
-            >
-              <div className="row-between">
-                <div className="row">
-                  {featured ? (
-                    <Crown size={17} className="text-accent" />
-                  ) : (
-                    <Sparkles size={16} className="text-accent" />
-                  )}
-                  <strong>{item.title}</strong>
+        {packages.length === 0 ? (
+          <EmptyState
+            title="فعلاً بسته‌ای برای نمایش موجود نیست"
+            subtitle="بسته‌های فروشگاه پس از تعریف توسط مدیریت اینجا نمایش داده می‌شوند."
+          />
+        ) : (
+          packages.map((item) => {
+            const featured = item.code === 'pro_month';
+            const redeemable =
+              item.code === 'extra_link' ||
+              item.code === 'pro_month' ||
+              item.code === 'sponsor_bypass';
+            return (
+              <GlassCard
+                key={item.id}
+                className={`stack store-card ${featured ? 'store-card--featured' : ''}`}
+              >
+                <div className="row-between">
+                  <div className="row">
+                    {featured ? (
+                      <Crown size={17} className="text-accent" />
+                    ) : (
+                      <Sparkles size={16} className="text-accent" />
+                    )}
+                    <strong>{item.title}</strong>
+                  </div>
+                  {item.badge ? <span className="tag-badge">{item.badge}</span> : null}
                 </div>
-                {item.badge ? <span className="tag-badge">{item.badge}</span> : null}
-              </div>
 
-              <p className="text-secondary" style={{ margin: 0, fontSize: 13, lineHeight: 1.7 }}>
-                {item.description}
-              </p>
+                <p className="text-secondary" style={{ margin: 0, fontSize: 13, lineHeight: 1.7 }}>
+                  {item.description}
+                </p>
 
-              <div className="row-between">
-                <span className="tip-badge">
-                  <Star size={11} fill="currentColor" /> {toPersianDigits(item.stars)} Stars
-                </span>
-                {item.id === 'credits_50' ? (
-                  <Button
-                    size="sm"
-                    variant="glass"
-                    onClick={() => {
-                      setFeedback('برای خرید مستقیم بسته Stars، دستور /buy را در ربات ارسال کن.');
-                    }}
-                  >
-                    خرید در بات (/buy)
-                  </Button>
-                ) : (
-                  (() => {
-                    const redeemId = item.id;
-                    return (
-                      <Button
-                        size="sm"
-                        variant={featured ? 'filled' : 'glass'}
-                        loading={busyId === redeemId}
-                        icon={<CheckCircle2 size={14} />}
-                        onClick={() => {
-                          void handleRedeem(redeemId, item.title);
-                        }}
-                      >
-                        فعال‌سازی با امتیاز
-                      </Button>
-                    );
-                  })()
-                )}
-              </div>
-            </GlassCard>
-          );
-        })}
+                <div className="row-between">
+                  <span className="tip-badge">
+                    <Star size={11} fill="currentColor" />{' '}
+                    {item.priceStars > 0
+                      ? `${toPersianDigits(item.priceStars)} Stars`
+                      : `${toPersianDigits(item.priceToman.toLocaleString('en-US'))} تومان`}
+                  </span>
+                  {item.category === 'CREDIT_PACK' || !redeemable ? (
+                    <Button
+                      size="sm"
+                      variant="glass"
+                      onClick={() => {
+                        setFeedback('برای خرید مستقیم بسته Stars، دستور /buy را در ربات ارسال کن.');
+                      }}
+                    >
+                      خرید در بات (/buy)
+                    </Button>
+                  ) : (
+                    <Button
+                      size="sm"
+                      variant={featured ? 'filled' : 'glass'}
+                      loading={busyId === item.code}
+                      icon={<CheckCircle2 size={14} />}
+                      onClick={() => {
+                        if (
+                          item.code === 'extra_link' ||
+                          item.code === 'pro_month' ||
+                          item.code === 'sponsor_bypass'
+                        ) {
+                          void handleRedeem(item.code, item.title);
+                        }
+                      }}
+                    >
+                      فعال‌سازی با امتیاز
+                    </Button>
+                  )}
+                </div>
+              </GlassCard>
+            );
+          })
+        )}
       </div>
 
       <GlassCard className="stack">
