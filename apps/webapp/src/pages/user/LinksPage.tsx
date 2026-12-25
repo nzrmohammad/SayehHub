@@ -1,10 +1,4 @@
-import {
-  FA_MESSAGES,
-  ICEBREAKER_CHALLENGES,
-  LIMITS,
-  PROMPT_PRESETS,
-  toPersianDigits,
-} from '@sayeh/shared';
+import { FA_MESSAGES, ICEBREAKER_CHALLENGES, LIMITS, toPersianDigits } from '@sayeh/shared';
 import { Button, Input, SegmentedControl, Sheet, Switch } from 'glisse';
 import { Ban, Clock, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
@@ -312,74 +306,75 @@ export function LinksPage() {
             handle
           >
             {editLink ? (
-              <div className="stack" style={{ padding: 16 }}>
-                <div className="mono-code">{`https://t.me/${botUsername}?start=${editLink.code}`}</div>
-
-                <div className="row">
-                  <Input
-                    value={aliasDrafts[editLink.id] ?? ''}
-                    onValueChange={(val) => {
-                      setAliasDrafts((prev) => ({ ...prev, [editLink.id]: val }));
-                    }}
-                    placeholder="تغییر نام لینک (Custom Alias)"
-                    style={{ flex: 1 }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="glass"
+              <div className="sheet-stack">
+                <div className="sheet-url-box">
+                  <button
+                    type="button"
+                    className="link-copy-btn"
+                    aria-label="کپی لینک"
+                    title="کپی لینک"
                     onClick={() => {
-                      void handleSaveAlias(editLink);
+                      void handleCopy(editLink.code);
                     }}
                   >
-                    ثبت
-                  </Button>
-                </div>
-
-                <div className="row">
-                  <Input
-                    value={promptDrafts[editLink.id] ?? ''}
-                    onValueChange={(val) => {
-                      setPromptDrafts((prev) => ({ ...prev, [editLink.id]: val }));
-                    }}
-                    placeholder={editLink.prompt}
-                    style={{ flex: 1 }}
-                  />
-                  <Button
-                    size="sm"
-                    variant="glass"
-                    onClick={() => {
-                      void handleSavePrompt(editLink.id, promptDrafts[editLink.id] ?? '');
-                    }}
-                  >
-                    ذخیره متن
-                  </Button>
+                    <Copy size={14} />
+                  </button>
+                  <span className="mono-code link-copy-url">
+                    {`https://t.me/${botUsername}?start=${editLink.code}`}
+                  </span>
                 </div>
 
                 <div>
-                  <div className="text-muted" style={{ fontSize: 11, marginBottom: 6 }}>
-                    سوال‌های آماده (با یک کلیک اعمال می‌شود):
-                  </div>
-                  <div className="chip-scroll">
-                    {PROMPT_PRESETS.slice(0, 4).map((preset) => (
-                      <button
-                        key={preset}
-                        type="button"
-                        className="preset-chip"
-                        onClick={() => {
-                          void handleSavePrompt(editLink.id, preset);
-                        }}
-                      >
-                        {preset}
-                      </button>
-                    ))}
+                  <div className="sheet-section-label">نام دلخواه لینک</div>
+                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                    <Input
+                      value={aliasDrafts[editLink.id] ?? ''}
+                      onValueChange={(val) => {
+                        setAliasDrafts((prev) => ({ ...prev, [editLink.id]: val }));
+                      }}
+                      placeholder="مثلاً: my-link"
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="glass"
+                      onClick={() => {
+                        void handleSaveAlias(editLink);
+                      }}
+                    >
+                      ثبت
+                    </Button>
                   </div>
                 </div>
 
                 <div>
-                  <div className="text-muted" style={{ fontSize: 11, marginBottom: 6 }}>
-                    محدودیت زمان و تعداد پیام:
+                  <div className="sheet-section-label">متن بالای لینک</div>
+                  <div className="row" style={{ flexWrap: 'nowrap' }}>
+                    <Input
+                      value={promptDrafts[editLink.id] ?? ''}
+                      onValueChange={(val) => {
+                        setPromptDrafts((prev) => ({ ...prev, [editLink.id]: val }));
+                      }}
+                      placeholder={editLink.prompt}
+                      style={{ flex: 1, minWidth: 0 }}
+                    />
+                    <Button
+                      size="sm"
+                      variant="glass"
+                      onClick={() => {
+                        void handleSavePrompt(editLink.id, promptDrafts[editLink.id] ?? '');
+                      }}
+                    >
+                      ذخیره
+                    </Button>
                   </div>
-                  <div className="chip-scroll">
+                </div>
+
+                <div className="sheet-divider" />
+
+                <div>
+                  <div className="sheet-section-label">زمان انقضا</div>
+                  <div className="sheet-option-grid">
                     <button
                       type="button"
                       className={`preset-chip ${editLink.expiresAt === null ? 'theme-swatch--active' : ''}`}
@@ -407,6 +402,12 @@ export function LinksPage() {
                     >
                       ۷ روز
                     </button>
+                  </div>
+                </div>
+
+                <div>
+                  <div className="sheet-section-label">سقف تعداد پیام</div>
+                  <div className="sheet-option-grid">
                     <button
                       type="button"
                       className={`preset-chip ${editLink.maxMessages === null ? 'theme-swatch--active' : ''}`}
@@ -414,7 +415,7 @@ export function LinksPage() {
                         void apiClient.patchLink(editLink.id, { maxMessages: null }).then(load);
                       }}
                     >
-                      سقف نامحدود
+                      نامحدود
                     </button>
                     <button
                       type="button"
@@ -423,7 +424,7 @@ export function LinksPage() {
                         void apiClient.patchLink(editLink.id, { maxMessages: 10 }).then(load);
                       }}
                     >
-                      حداکثر ۱۰ پیام
+                      ۱۰ پیام
                     </button>
                     <button
                       type="button"
@@ -432,7 +433,7 @@ export function LinksPage() {
                         void apiClient.patchLink(editLink.id, { maxMessages: 50 }).then(load);
                       }}
                     >
-                      حداکثر ۵۰ پیام
+                      ۵۰ پیام
                     </button>
                   </div>
                 </div>

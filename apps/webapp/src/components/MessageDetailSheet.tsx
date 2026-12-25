@@ -1,10 +1,4 @@
-import {
-  detectMusicLink,
-  FA_MESSAGES,
-  MESSAGE_TAGS,
-  QUICK_REACTIONS,
-  suggestSmartReplies,
-} from '@sayeh/shared';
+import { detectMusicLink, FA_MESSAGES, MESSAGE_TAGS, QUICK_REACTIONS } from '@sayeh/shared';
 import { Button, Sheet } from 'glisse';
 import {
   Ban,
@@ -18,7 +12,6 @@ import {
   Pin,
   Send,
   Share2,
-  Sparkles,
   Star,
   Trash2,
   Zap,
@@ -100,131 +93,134 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
       handle
     >
       {selected ? (
-        <div className="stack" style={{ padding: 16 }}>
-          <span className="text-secondary" style={{ fontSize: 12 }}>
-            {formatPersianDate(selected.createdAt)} • {FA_MESSAGES.mediaLabels[selected.mediaType]}
-          </span>
+        <div className="sheet-stack">
+          <div className="sheet-msg-box">
+            <span className="text-secondary" style={{ fontSize: 11.5 }}>
+              {formatPersianDate(selected.createdAt)} •{' '}
+              {FA_MESSAGES.mediaLabels[selected.mediaType]}
+            </span>
 
-          {selected.identityMode === 'REVEALED' &&
-          (selected.revealedUsername || selected.revealedTelegramId) ? (
-            <GlassCard className="row-between">
-              <div className="stack" style={{ gap: 2 }}>
-                <strong style={{ fontSize: 12 }}>
-                  {selected.revealedName ?? 'کاربر تاییدشده'}
-                </strong>
-                <div className="row" style={{ gap: 8, fontSize: 11 }}>
-                  {selected.revealedUsername ? (
-                    <a
-                      href={`https://t.me/${selected.revealedUsername}`}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="handle-ltr text-accent"
-                      style={{ textDecoration: 'none' }}
-                    >
-                      @{selected.revealedUsername}
-                    </a>
-                  ) : null}
-                  {selected.revealedTelegramId ? (
-                    <span className="mono-code">ID: {selected.revealedTelegramId}</span>
-                  ) : null}
-                </div>
-              </div>
-              {selected.revealedTelegramId ? (
-                <Button
-                  size="sm"
-                  variant="glass"
-                  onClick={() => {
-                    const contact = selected.revealedUsername
-                      ? `@${selected.revealedUsername}`
-                      : (selected.revealedTelegramId ?? '');
-                    void navigator.clipboard.writeText(contact).catch(() => undefined);
-                    setFeedback('مشخصات تماس کپی شد!');
-                  }}
-                >
-                  کپی
-                </Button>
-              ) : null}
-            </GlassCard>
-          ) : null}
-
-          {selected.mediaUrl && selected.mediaType === 'PHOTO' ? (
-            <img src={selected.mediaUrl} alt="تصویر پیام" className="media-preview-img" />
-          ) : null}
-
-          {musicLink ? (
-            <GlassCard className="row-between">
-              <div className="row" style={{ gap: 8, minWidth: 0, flexWrap: 'nowrap', flex: 1 }}>
-                <Music size={17} className="text-accent" style={{ flexShrink: 0 }} />
-                <div style={{ minWidth: 0, flex: 1 }}>
-                  <strong style={{ fontSize: 13 }}>پیشنهاد آهنگ • {musicLink.label}</strong>
-                  <div
-                    className="text-secondary mono-code"
-                    style={{
-                      fontSize: 11,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {musicLink.url}
+            {selected.identityMode === 'REVEALED' &&
+            (selected.revealedUsername || selected.revealedTelegramId) ? (
+              <GlassCard className="row-between">
+                <div className="stack" style={{ gap: 2 }}>
+                  <strong style={{ fontSize: 12 }}>
+                    {selected.revealedName ?? 'کاربر تاییدشده'}
+                  </strong>
+                  <div className="row" style={{ gap: 8, fontSize: 11 }}>
+                    {selected.revealedUsername ? (
+                      <a
+                        href={`https://t.me/${selected.revealedUsername}`}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="handle-ltr text-accent"
+                        style={{ textDecoration: 'none' }}
+                      >
+                        @{selected.revealedUsername}
+                      </a>
+                    ) : null}
+                    {selected.revealedTelegramId ? (
+                      <span className="mono-code">ID: {selected.revealedTelegramId}</span>
+                    ) : null}
                   </div>
                 </div>
-              </div>
-              <a
-                href={musicLink.url}
-                target="_blank"
-                rel="noreferrer"
-                className="preset-chip theme-swatch--active row"
-                style={{ gap: 4, textDecoration: 'none', flexShrink: 0 }}
-              >
-                <ExternalLink size={12} />
-                <span>باز کردن</span>
-              </a>
-            </GlassCard>
-          ) : null}
+                {selected.revealedTelegramId ? (
+                  <Button
+                    size="sm"
+                    variant="glass"
+                    onClick={() => {
+                      const contact = selected.revealedUsername
+                        ? `@${selected.revealedUsername}`
+                        : (selected.revealedTelegramId ?? '');
+                      void navigator.clipboard.writeText(contact).catch(() => undefined);
+                      setFeedback('مشخصات تماس کپی شد!');
+                    }}
+                  >
+                    کپی
+                  </Button>
+                ) : null}
+              </GlassCard>
+            ) : null}
 
-          {selected.mediaUrl &&
-          (selected.mediaType === 'VOICE' || selected.mediaType === 'AUDIO') ? (
-            <div className="stack">
-              <audio
-                controls
-                src={selected.mediaUrl}
-                className="media-preview-audio"
-                onPlay={(e) => {
-                  const shouldShift = anonymizeVoice && selected.mediaType === 'VOICE';
-                  if (!shouldShift) {
-                    e.currentTarget.preservesPitch = true;
-                    e.currentTarget.playbackRate = 1;
-                    return;
-                  }
-                  e.currentTarget.preservesPitch = false;
-                  e.currentTarget.playbackRate = 0.84;
-                }}
-              />
-              {anonymizeVoice && selected.mediaType === 'VOICE' ? (
-                <span className="voice-pitch-hint row" style={{ gap: 4 }}>
-                  <Mic size={12} /> فیلتر تغییر تن صدا فقط روی پیام صوتی (ویس) فعال است.
-                </span>
-              ) : null}
-            </div>
-          ) : null}
+            {selected.mediaUrl && selected.mediaType === 'PHOTO' ? (
+              <img src={selected.mediaUrl} alt="تصویر پیام" className="media-preview-img" />
+            ) : null}
 
-          {thread.length > 0 ? (
-            <div className="thread-list">
-              {thread.map((msg) => (
-                <div
-                  key={msg.id}
-                  className={`thread-bubble ${msg.direction === 'outgoing' ? 'thread-bubble--out' : 'thread-bubble--in'}`}
-                >
-                  {msg.text ?? `[${FA_MESSAGES.mediaLabels[msg.mediaType]}]`}
+            {musicLink ? (
+              <GlassCard className="row-between">
+                <div className="row" style={{ gap: 8, minWidth: 0, flexWrap: 'nowrap', flex: 1 }}>
+                  <Music size={17} className="text-accent" style={{ flexShrink: 0 }} />
+                  <div style={{ minWidth: 0, flex: 1 }}>
+                    <strong style={{ fontSize: 13 }}>پیشنهاد آهنگ • {musicLink.label}</strong>
+                    <div
+                      className="text-secondary mono-code"
+                      style={{
+                        fontSize: 11,
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                        whiteSpace: 'nowrap',
+                      }}
+                    >
+                      {musicLink.url}
+                    </div>
+                  </div>
                 </div>
-              ))}
-            </div>
-          ) : (
-            <p className="msg-body" style={{ fontSize: 15 }}>
-              {selected.text ?? `[${FA_MESSAGES.mediaLabels[selected.mediaType]}]`}
-            </p>
-          )}
+                <a
+                  href={musicLink.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="preset-chip theme-swatch--active row"
+                  style={{ gap: 4, textDecoration: 'none', flexShrink: 0 }}
+                >
+                  <ExternalLink size={12} />
+                  <span>باز کردن</span>
+                </a>
+              </GlassCard>
+            ) : null}
+
+            {selected.mediaUrl &&
+            (selected.mediaType === 'VOICE' || selected.mediaType === 'AUDIO') ? (
+              <div className="stack">
+                <audio
+                  controls
+                  src={selected.mediaUrl}
+                  className="media-preview-audio"
+                  onPlay={(e) => {
+                    const shouldShift = anonymizeVoice && selected.mediaType === 'VOICE';
+                    if (!shouldShift) {
+                      e.currentTarget.preservesPitch = true;
+                      e.currentTarget.playbackRate = 1;
+                      return;
+                    }
+                    e.currentTarget.preservesPitch = false;
+                    e.currentTarget.playbackRate = 0.84;
+                  }}
+                />
+                {anonymizeVoice && selected.mediaType === 'VOICE' ? (
+                  <span className="voice-pitch-hint row" style={{ gap: 4 }}>
+                    <Mic size={12} /> فیلتر تغییر تن صدا فقط روی پیام صوتی (ویس) فعال است.
+                  </span>
+                ) : null}
+              </div>
+            ) : null}
+
+            {thread.length > 0 ? (
+              <div className="thread-list">
+                {thread.map((msg) => (
+                  <div
+                    key={msg.id}
+                    className={`thread-bubble ${msg.direction === 'outgoing' ? 'thread-bubble--out' : 'thread-bubble--in'}`}
+                  >
+                    {msg.text ?? `[${FA_MESSAGES.mediaLabels[msg.mediaType]}]`}
+                  </div>
+                ))}
+              </div>
+            ) : (
+              <p className="msg-body" style={{ fontSize: 15, margin: 0 }}>
+                {selected.text ?? `[${FA_MESSAGES.mediaLabels[selected.mediaType]}]`}
+              </p>
+            )}
+          </div>
 
           <div className="reaction-row" aria-label="واکنش سریع">
             {QUICK_REACTIONS.map((emoji) => (
@@ -242,12 +238,12 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
             ))}
           </div>
 
-          <div className="chip-scroll">
+          <div className="inbox-folder-strip" aria-label="برچسب پیام">
             {MESSAGE_TAGS.map((tag) => (
               <button
                 key={tag}
                 type="button"
-                className={`preset-chip ${selected.tag === tag ? 'theme-swatch--active' : ''}`}
+                className={`preset-chip filter-pill--compact ${selected.tag === tag ? 'theme-swatch--active' : ''}`}
                 onClick={() => {
                   void handleSetTag(tag);
                 }}
@@ -258,105 +254,84 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
           </div>
 
           {selected.isApproved === false ? (
-            <div className="row">
-              <Button
-                variant="filled"
-                icon={<Check size={15} />}
-                loading={busyAction}
-                onClick={() => {
-                  void handleApproveRequest(selected.id);
-                }}
-              >
-                تأیید و انتقال به صندوق
-              </Button>
-            </div>
-          ) : null}
-
-          <div>
-            <div className="text-muted" style={{ fontSize: 11, marginBottom: 6 }}>
-              <Sparkles size={11} style={{ verticalAlign: 'middle', marginLeft: 4 }} />
-              پیشنهاد پاسخ هوشمند بر اساس لحن پیام:
-            </div>
-            <div className="chip-scroll">
-              {suggestSmartReplies(selected.text).map((s) => (
-                <button
-                  key={s.tone}
-                  type="button"
-                  disabled={busyAction}
-                  className="preset-chip"
-                  onClick={() => {
-                    setReplyText(s.text);
-                  }}
-                >
-                  {s.tone}: {s.text.slice(0, 22)}...
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {quickReplies.length > 0 ? (
-            <div className="chip-scroll">
-              {quickReplies.map((qr) => (
-                <button
-                  key={qr.id}
-                  type="button"
-                  disabled={busyAction}
-                  className="preset-chip row"
-                  style={{ gap: 4 }}
-                  onClick={() => {
-                    void handleReply(qr.text);
-                  }}
-                >
-                  <Zap size={11} className="text-accent" />
-                  <span>{qr.text}</span>
-                </button>
-              ))}
-            </div>
-          ) : null}
-
-          <div className="row" style={{ gap: 6 }}>
-            <input
-              type="text"
-              className="field-input"
-              style={{ flex: 1, fontSize: 12, padding: '7px 10px' }}
-              placeholder={`یادداشت خصوصی روی ${formatAnonymousAlias(selected.aliasNumber)}...`}
-              value={noteDraft}
-              onChange={(e) => {
-                setNoteDraft(e.target.value);
-              }}
-            />
             <Button
-              size="sm"
-              variant="glass"
+              variant="filled"
+              icon={<Check size={15} />}
+              loading={busyAction}
               onClick={() => {
-                void apiClient
-                  .saveAliasNote(selected.aliasId, noteDraft.trim() || null)
-                  .then(() => {
-                    setItems((prev) =>
-                      prev.map((m) =>
-                        m.aliasId === selected.aliasId
-                          ? { ...m, aliasNote: noteDraft.trim() || null }
-                          : m,
-                      ),
-                    );
-                    setFeedback('یادداشت خصوصی ذخیره شد.');
-                  });
+                void handleApproveRequest(selected.id);
               }}
             >
-              ذخیره
+              تأیید و انتقال به صندوق
             </Button>
-          </div>
+          ) : null}
 
-          <textarea
-            className="field-textarea"
-            placeholder="پاسخ خود را بنویس..."
-            value={replyText}
-            onChange={(e) => {
-              setReplyText(e.target.value);
-            }}
-          />
+          <div className="sheet-divider" />
 
-          <div className="stack" style={{ gap: 10 }}>
+          <div className="stack" style={{ gap: 8 }}>
+            <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+              <input
+                type="text"
+                className="field-input"
+                style={{ flex: 1, minWidth: 0, fontSize: 12, padding: '8px 11px' }}
+                placeholder={`یادداشت خصوصی روی ${formatAnonymousAlias(selected.aliasNumber)}...`}
+                value={noteDraft}
+                onChange={(e) => {
+                  setNoteDraft(e.target.value);
+                }}
+              />
+              <Button
+                size="sm"
+                variant="glass"
+                onClick={() => {
+                  void apiClient
+                    .saveAliasNote(selected.aliasId, noteDraft.trim() || null)
+                    .then(() => {
+                      setItems((prev) =>
+                        prev.map((m) =>
+                          m.aliasId === selected.aliasId
+                            ? { ...m, aliasNote: noteDraft.trim() || null }
+                            : m,
+                        ),
+                      );
+                      setFeedback('یادداشت خصوصی ذخیره شد.');
+                    });
+                }}
+              >
+                ذخیره
+              </Button>
+            </div>
+
+            {quickReplies.length > 0 ? (
+              <div className="inbox-folder-strip" aria-label="پاسخ‌های سریع">
+                {quickReplies.map((qr) => (
+                  <button
+                    key={qr.id}
+                    type="button"
+                    disabled={busyAction}
+                    className="preset-chip filter-pill--compact row"
+                    style={{ gap: 4 }}
+                    onClick={() => {
+                      void handleReply(qr.text);
+                    }}
+                  >
+                    <Zap size={11} className="text-accent" />
+                    <span>{qr.text}</span>
+                  </button>
+                ))}
+              </div>
+            ) : null}
+
+            <textarea
+              className="field-textarea"
+              style={{ minHeight: 78 }}
+              placeholder="پاسخ خود را بنویس..."
+              value={replyText}
+              onChange={(e) => {
+                setReplyText(e.target.value);
+              }}
+            />
+
             <Button
               variant="filled"
               icon={<Send size={15} />}
@@ -368,43 +343,43 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
             >
               ارسال پاسخ
             </Button>
-            <div className="sheet-channel-row" aria-label="انتشار در کانال">
-              <button
-                type="button"
-                className="sheet-channel-card sheet-channel-card--publish"
-                disabled={busyAction}
-                onClick={() => {
-                  void handlePublishChannel();
-                }}
-              >
-                <span className="sheet-channel-icon sheet-channel-icon--publish" aria-hidden="true">
-                  <Share2 size={16} />
-                </span>
-                <span className="sheet-channel-meta">
-                  <strong className="sheet-channel-title">انتشار در کانال</strong>
-                  <span className="sheet-channel-sub">ارسال فوری با پاسخ</span>
-                </span>
-              </button>
-              <button
-                type="button"
-                className="sheet-channel-card sheet-channel-card--schedule"
-                disabled={busyAction}
-                onClick={() => {
-                  void handleScheduleChannel();
-                }}
-              >
-                <span
-                  className="sheet-channel-icon sheet-channel-icon--schedule"
-                  aria-hidden="true"
-                >
-                  <Clock size={16} />
-                </span>
-                <span className="sheet-channel-meta">
-                  <strong className="sheet-channel-title">صف ساعتی</strong>
-                  <span className="sheet-channel-sub">زمان‌بندی در کانال</span>
-                </span>
-              </button>
-            </div>
+          </div>
+
+          <div className="sheet-divider" />
+
+          <div className="sheet-channel-row" aria-label="انتشار در کانال">
+            <button
+              type="button"
+              className="sheet-channel-card sheet-channel-card--publish"
+              disabled={busyAction}
+              onClick={() => {
+                void handlePublishChannel();
+              }}
+            >
+              <span className="sheet-channel-icon sheet-channel-icon--publish" aria-hidden="true">
+                <Share2 size={15} />
+              </span>
+              <span className="sheet-channel-meta">
+                <strong className="sheet-channel-title">انتشار در کانال</strong>
+                <span className="sheet-channel-sub">ارسال فوری</span>
+              </span>
+            </button>
+            <button
+              type="button"
+              className="sheet-channel-card sheet-channel-card--schedule"
+              disabled={busyAction}
+              onClick={() => {
+                void handleScheduleChannel();
+              }}
+            >
+              <span className="sheet-channel-icon sheet-channel-icon--schedule" aria-hidden="true">
+                <Clock size={15} />
+              </span>
+              <span className="sheet-channel-meta">
+                <strong className="sheet-channel-title">صف ساعتی</strong>
+                <span className="sheet-channel-sub">زمان‌بندی</span>
+              </span>
+            </button>
           </div>
 
           <div className="sheet-actions-grid" aria-label="ابزارهای پیام">
