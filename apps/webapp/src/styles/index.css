@@ -483,7 +483,38 @@ body,
   height: 373px;
   border-radius: 18px;
   border: 1px solid var(--sayeh-border-glass);
-  box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.4);
+}
+
+.story-tpl-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.story-tpl-grid .filter-pill {
+  width: 100%;
+  text-align: center;
+}
+
+.admin-entry-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--sayeh-radius-pill);
+  border: 1px solid color-mix(in srgb, var(--sayeh-brand-primary) 48%, transparent);
+  background: color-mix(in srgb, var(--sayeh-brand-primary) 18%, rgba(20, 24, 36, 0.85));
+  color: var(--sayeh-text-primary);
+  font-family: inherit;
+  font-size: 11.5px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: transform 0.12s ease;
+}
+
+.admin-entry-btn:active {
+  transform: scale(0.94);
 }
 
 .chip-scroll {
@@ -614,10 +645,18 @@ body,
   transition: width 0.25s ease;
 }
 
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+}
+
 .swipe-wrap {
   position: relative;
   overflow: hidden;
   border-radius: var(--sayeh-radius-lg);
+  content-visibility: auto;
+  contain-intrinsic-size: 96px;
 }
 
 .swipe-bg {
@@ -1095,7 +1134,8 @@ body,
   -webkit-backdrop-filter: none !important;
   backdrop-filter: none !important;
   border-top: 1px solid rgba(255, 255, 255, 0.14);
-  box-shadow: 0 -14px 40px rgba(0, 0, 0, 0.52);
+  box-shadow: 0 -4px 16px rgba(0, 0, 0, 0.42);
+  contain: layout paint style;
 }
 
 .lg-sheet-panel > .lg-sheet-bar {
@@ -1469,10 +1509,18 @@ body,
 
   .lg-sheet-panel.lg-glass {
     background: linear-gradient(180deg, #171b26 0%, #10131c 100%) !important;
+    box-shadow: none !important;
+  }
+
+  .glass-card,
+  .profile-hero,
+  .bottom-nav .lg-tab-bar > .lg-tab-bar-glass {
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.08) !important;
   }
 
   .sayeh-toast {
     background: rgba(20, 24, 36, 0.96);
+    box-shadow: 0 6px 14px rgba(0, 0, 0, 0.36);
   }
 }
 

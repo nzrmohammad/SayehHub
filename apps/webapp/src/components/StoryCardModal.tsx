@@ -18,24 +18,53 @@ function wrapLines(ctx: CanvasRenderingContext2D, text: string, maxWidth: number
     }
   }
   if (current) lines.push(current);
-  return lines.slice(0, 10);
+  return lines.slice(0, 8);
 }
 
-function drawRoundedRect(
+function drawBubble(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  r: number,
+  tl: number,
+  tr: number,
+  br: number,
+  bl: number,
 ) {
   ctx.beginPath();
-  ctx.moveTo(x + r, y);
-  ctx.arcTo(x + w, y, x + w, y + h, r);
-  ctx.arcTo(x + w, y + h, x, y + h, r);
-  ctx.arcTo(x, y + h, x, y, r);
-  ctx.arcTo(x, y, x + w, y, r);
+  ctx.moveTo(x + tl, y);
+  ctx.lineTo(x + w - tr, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + tr);
+  ctx.lineTo(x + w, y + h - br);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - br, y + h);
+  ctx.lineTo(x + bl, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + h - bl);
+  ctx.lineTo(x, y + tl);
+  ctx.quadraticCurveTo(x, y, x + tl, y);
   ctx.closePath();
+}
+
+/** Converts rgba(r,g,b,a) to rgba(r,g,b,0) so Canvas2D radial gradients avoid dark Skia arcs. */
+function zeroAlpha(color: string): string {
+  const match = /rgba?\((\s*\d+\s*,\s*\d+\s*,\s*\d+)/i.exec(color);
+  return match?.[1] ? `rgba(${match[1]}, 0)` : 'rgba(0, 0, 0, 0)';
+}
+
+function drawSoftGlow(
+  ctx: CanvasRenderingContext2D,
+  cx: number,
+  cy: number,
+  radius: number,
+  color: string,
+) {
+  const grad = ctx.createRadialGradient(cx, cy, 0, cx, cy, radius);
+  grad.addColorStop(0, color);
+  grad.addColorStop(1, zeroAlpha(color));
+  ctx.fillStyle = grad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, radius, 0, Math.PI * 2);
+  ctx.fill();
 }
 
 export function StoryCardModal(props: {
@@ -65,91 +94,84 @@ export function StoryCardModal(props: {
     const render = async () => {
       await document.fonts.ready;
 
-      // Ambient gradient background
-      const grad = ctx.createLinearGradient(0, 0, width, height);
-      grad.addColorStop(0, tpl.bgStart);
-      grad.addColorStop(1, tpl.bgEnd);
-      ctx.fillStyle = grad;
+      // Smooth base gradient
+      const bg = ctx.createLinearGradient(0, 0, width, height);
+      bg.addColorStop(0, tpl.bgStart);
+      bg.addColorStop(1, tpl.bgEnd);
+      ctx.fillStyle = bg;
       ctx.fillRect(0, 0, width, height);
 
-      // Soft ambient glows
-      const glow1 = ctx.createRadialGradient(
-        width * 0.2,
-        height * 0.22,
-        60,
-        width * 0.2,
-        height * 0.22,
-        620,
-      );
-      glow1.addColorStop(0, tpl.glowA);
-      glow1.addColorStop(1, 'transparent');
-      ctx.fillStyle = glow1;
-      ctx.fillRect(0, 0, width, height);
+      // Clean circular ambient glows (r0 = 0 + matching RGB at stop 1 prevents Skia arc artifacts)
+      drawSoftGlow(ctx, width * 0.16, height * 0.24, 620, tpl.glowA);
+      drawSoftGlow(ctx, width * 0.84, height * 0.72, 620, tpl.glowB);
 
-      const glow2 = ctx.createRadialGradient(
-        width * 0.85,
-        height * 0.72,
-        60,
-        width * 0.85,
-        height * 0.72,
-        620,
-      );
-      glow2.addColorStop(0, tpl.glowB);
-      glow2.addColorStop(1, 'transparent');
-      ctx.fillStyle = glow2;
-      ctx.fillRect(0, 0, width, height);
+      const outerX = safeArea.horizontal;
+      const outerW = width - safeArea.horizontal * 2;
+      const innerPadX = 48;
+      const maxBubbleW = outerW - innerPadX * 2 - 44;
 
-      // Measure content first so the middle card hugs both short and long messages tightly
-      const cardX = safeArea.horizontal;
-      const cardW = width - safeArea.horizontal * 2;
+      // Measure incoming message bubble (aligned RIGHT)
       const trimmedMsg = props.messageText.trim();
-      const msgFontSize = trimmedMsg.length <= 28 ? 62 : trimmedMsg.length <= 90 ? 50 : 44;
-      const msgLineHeight = Math.round(msgFontSize * 1.48);
+      const msgFont = trimmedMsg.length <= 28 ? 54 : trimmedMsg.length <= 90 ? 46 : 40;
+      const msgLH = Math.round(msgFont * 1.48);
+      ctx.font = `700 ${String(msgFont)}px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif`;
+      const msgLines = wrapLines(ctx, trimmedMsg, maxBubbleW - 104);
+      const longestMsg = msgLines.reduce((acc, l) => Math.max(acc, ctx.measureText(l).width), 0);
+      const msgBubbleW = Math.min(maxBubbleW, Math.max(300, Math.ceil(longestMsg) + 112));
+      const msgBubbleH = Math.max(150, msgLines.length * msgLH + 90);
 
-      ctx.font = `700 ${String(msgFontSize)}px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif`;
-      const msgLines = wrapLines(ctx, trimmedMsg, cardW - 180);
-      const msgBoxPadY = 58;
-      const msgBoxH = Math.max(190, msgLines.length * msgLineHeight + msgBoxPadY * 2);
-
+      // Measure optional reply bubble (aligned LEFT)
       const trimmedReply = props.replyText?.trim() ?? '';
       let replyLines: string[] = [];
-      let replyBoxH = 0;
+      let replyBubbleW = 0;
+      let replyBubbleH = 0;
+      const replyFont = 44;
+      const replyLH = Math.round(replyFont * 1.48);
       if (trimmedReply) {
-        ctx.font = '600 42px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
-        replyLines = wrapLines(ctx, trimmedReply, cardW - 200).slice(0, 3);
-        replyBoxH = Math.max(176, 92 + replyLines.length * 60 + 44);
+        ctx.font = `600 ${String(replyFont)}px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif`;
+        replyLines = wrapLines(ctx, trimmedReply, maxBubbleW - 104).slice(0, 4);
+        const longestReply = replyLines.reduce(
+          (acc, l) => Math.max(acc, ctx.measureText(l).width),
+          0,
+        );
+        replyBubbleW = Math.min(maxBubbleW, Math.max(300, Math.ceil(longestReply) + 112));
+        replyBubbleH = Math.max(146, replyLines.length * replyLH + 88);
       }
 
-      const headerH = 128;
-      const gapBetween = trimmedReply ? 36 : 0;
-      const bottomPad = 64;
-      const cardH = headerH + msgBoxH + gapBetween + replyBoxH + bottomPad;
+      const headerH = 122;
+      const labelGap = 42;
+      const betweenGap = trimmedReply ? 58 : 0;
+      const bottomPad = 60;
+      const cardH =
+        headerH +
+        labelGap +
+        msgBubbleH +
+        betweenGap +
+        (trimmedReply ? labelGap + replyBubbleH : 0) +
+        bottomPad;
       const cardY = (height - cardH) / 2 - 44;
 
-      // Outer frosted card with refined hairline border & subtle top sheen
+      // Subtle frosted outer container
       ctx.save();
-      drawRoundedRect(ctx, cardX, cardY, cardW, cardH, 60);
-      const cardGrad = ctx.createLinearGradient(cardX, cardY, cardX, cardY + cardH);
-      cardGrad.addColorStop(0, 'rgba(255, 255, 255, 0.11)');
-      cardGrad.addColorStop(1, tpl.cardBg);
-      ctx.fillStyle = cardGrad;
+      drawBubble(ctx, outerX, cardY, outerW, cardH, 60, 60, 60, 60);
+      ctx.fillStyle = tpl.cardBg;
       ctx.fill();
-      ctx.lineWidth = 2.5;
-      ctx.strokeStyle = 'rgba(255,255,255,0.22)';
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.stroke();
       ctx.restore();
 
-      // Header pill badge
-      const pillW = 360;
-      const pillH = 66;
+      // Top eyebrow pill
+      const pillW = 310;
+      const pillH = 60;
       const pillX = (width - pillW) / 2;
       const pillY = cardY + 38;
       ctx.save();
-      drawRoundedRect(ctx, pillX, pillY, pillW, pillH, 999);
-      ctx.fillStyle = 'rgba(45, 212, 191, 0.14)';
+      drawBubble(ctx, pillX, pillY, pillW, pillH, 30, 30, 30, 30);
+      ctx.fillStyle = 'rgba(45, 212, 191, 0.15)';
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(45, 212, 191, 0.36)';
+      ctx.strokeStyle = 'rgba(45, 212, 191, 0.38)';
       ctx.stroke();
       ctx.restore();
 
@@ -157,19 +179,26 @@ export function StoryCardModal(props: {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = designTokens.colors.brand.accent;
-      ctx.font = '700 32px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
-      ctx.fillText('پیام جدید در سایه', width / 2, pillY + pillH / 2 + 2);
+      ctx.font = '700 30px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
+      ctx.fillText('گفتگو در سایه', width / 2, pillY + pillH / 2 + 2);
 
-      // Received message container
-      const msgBoxX = cardX + 48;
-      const msgBoxY = cardY + headerH;
-      const msgBoxW = cardW - 96;
+      // Right-aligned incoming message bubble
+      const msgLabelY = cardY + headerH + 14;
+      const msgX = outerX + outerW - innerPadX - msgBubbleW;
+      const msgY = cardY + headerH + labelGap;
+
+      ctx.direction = 'rtl';
+      ctx.textAlign = 'right';
+      ctx.fillStyle = 'rgba(203, 213, 225, 0.72)';
+      ctx.font = '600 28px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
+      ctx.fillText('پیام دریافتی', outerX + outerW - innerPadX - 10, msgLabelY);
+
       ctx.save();
-      drawRoundedRect(ctx, msgBoxX, msgBoxY, msgBoxW, msgBoxH, 40);
-      ctx.fillStyle = 'rgba(11, 13, 20, 0.42)';
+      drawBubble(ctx, msgX, msgY, msgBubbleW, msgBubbleH, 42, 12, 42, 42);
+      ctx.fillStyle = 'rgba(13, 17, 26, 0.74)';
       ctx.fill();
       ctx.lineWidth = 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.12)';
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.16)';
       ctx.stroke();
       ctx.restore();
 
@@ -177,71 +206,77 @@ export function StoryCardModal(props: {
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
       ctx.fillStyle = tpl.textColor;
-      ctx.font = `700 ${String(msgFontSize)}px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif`;
-      const msgBlockH = msgLines.length * msgLineHeight;
-      const msgStartY = msgBoxY + (msgBoxH - msgBlockH) / 2 + msgLineHeight / 2;
+      ctx.font = `700 ${String(msgFont)}px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif`;
+      const msgBlockH = msgLines.length * msgLH;
+      const msgStartY = msgY + (msgBubbleH - msgBlockH) / 2 + msgLH / 2;
       msgLines.forEach((line, idx) => {
-        ctx.fillText(line, width / 2, msgStartY + idx * msgLineHeight);
+        ctx.fillText(line, msgX + msgBubbleW / 2, msgStartY + idx * msgLH);
       });
 
-      // Sent reply container
+      // Left-aligned staggered sent reply bubble
       if (trimmedReply) {
-        const replyY = msgBoxY + msgBoxH + gapBetween;
+        const replyLabelY = msgY + msgBubbleH + betweenGap + 14;
+        const replyX = outerX + innerPadX;
+        const replyY = msgY + msgBubbleH + betweenGap + labelGap;
+
+        ctx.direction = 'ltr';
+        ctx.textAlign = 'left';
+        ctx.fillStyle = 'rgba(196, 181, 253, 0.85)';
+        ctx.font = '600 28px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
+        ctx.fillText('پاسخ من', replyX + 12, replyLabelY);
+
         ctx.save();
-        drawRoundedRect(ctx, msgBoxX, replyY, msgBoxW, replyBoxH, 40);
+        drawBubble(ctx, replyX, replyY, replyBubbleW, replyBubbleH, 42, 42, 42, 12);
         const replyGrad = ctx.createLinearGradient(
-          msgBoxX,
+          replyX,
           replyY,
-          msgBoxX + msgBoxW,
-          replyY + replyBoxH,
+          replyX + replyBubbleW,
+          replyY + replyBubbleH,
         );
-        replyGrad.addColorStop(0, 'rgba(124, 108, 255, 0.28)');
-        replyGrad.addColorStop(1, 'rgba(45, 212, 191, 0.14)');
+        replyGrad.addColorStop(0, 'rgba(124, 108, 255, 0.82)');
+        replyGrad.addColorStop(1, 'rgba(45, 212, 191, 0.62)');
         ctx.fillStyle = replyGrad;
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(124, 108, 255, 0.44)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.24)';
         ctx.stroke();
         ctx.restore();
 
         ctx.direction = 'rtl';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.fillStyle = '#c4b5fd';
-        ctx.font = '700 30px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
-        ctx.fillText('پاسخ من', width / 2, replyY + 48);
-
-        ctx.fillStyle = '#f8fafc';
-        ctx.font = '600 42px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif';
-        const replyContentStartY = replyY + 114;
+        ctx.fillStyle = '#FFFFFF';
+        ctx.font = `700 ${String(replyFont)}px "Dastkhat FaNum", Dastkhat, Tahoma, sans-serif`;
+        const replyBlockH = replyLines.length * replyLH;
+        const replyStartY = replyY + (replyBubbleH - replyBlockH) / 2 + replyLH / 2;
         replyLines.forEach((line, idx) => {
-          ctx.fillText(line, width / 2, replyContentStartY + idx * 60);
+          ctx.fillText(line, replyX + replyBubbleW / 2, replyStartY + idx * replyLH);
         });
       }
 
-      // Crisp larger watermark pill with explicit LTR direction so '@' always stays on the LEFT
+      // Crisp high-contrast watermark pill (explicit LTR so '@' always sits on the left)
       if (effectiveWatermark) {
         const wmText = '@SayehHubBot';
         ctx.direction = 'ltr';
         ctx.textAlign = 'center';
         ctx.textBaseline = 'middle';
-        ctx.font = '700 44px "Dastkhat Mono", ui-monospace, monospace';
-        const wmW = Math.ceil(ctx.measureText(wmText).width) + 92;
-        const wmH = 84;
+        ctx.font = '700 40px system-ui, -apple-system, sans-serif';
+        const wmW = Math.ceil(ctx.measureText(wmText).width) + 84;
+        const wmH = 78;
         const wmX = (width - wmW) / 2;
         const wmY = height - safeArea.bottom + 24;
 
         ctx.save();
-        drawRoundedRect(ctx, wmX, wmY, wmW, wmH, 999);
-        ctx.fillStyle = 'rgba(255, 255, 255, 0.09)';
+        drawBubble(ctx, wmX, wmY, wmW, wmH, 39, 39, 39, 39);
+        ctx.fillStyle = 'rgba(15, 19, 30, 0.72)';
         ctx.fill();
         ctx.lineWidth = 2;
-        ctx.strokeStyle = 'rgba(255, 255, 255, 0.18)';
+        ctx.strokeStyle = 'rgba(255, 255, 255, 0.2)';
         ctx.stroke();
         ctx.restore();
 
-        ctx.fillStyle = 'rgba(248, 250, 252, 0.94)';
-        ctx.fillText(wmText, width / 2, wmY + wmH / 2 + 2);
+        ctx.fillStyle = '#F8FAFC';
+        ctx.fillText(wmText, width / 2, wmY + wmH / 2 + 1);
       }
     };
 
@@ -271,7 +306,7 @@ export function StoryCardModal(props: {
           <canvas ref={canvasRef} className="story-preview-canvas" />
         </div>
 
-        <div className="row" style={{ justifyContent: 'center' }}>
+        <div className="story-tpl-grid">
           {(Object.keys(designTokens.storyTemplates) as StoryTemplateId[]).map((id) => (
             <button
               key={id}

@@ -13,7 +13,7 @@ import {
   UserCheck,
   X,
 } from 'lucide-react';
-import { useState } from 'react';
+import { memo, useState } from 'react';
 import type {
   AdvancedUserStats,
   HistoryFilter,
@@ -75,7 +75,7 @@ export interface InboxFeedViewProps {
   SMART_FOLDERS: { id: HistoryFilter; label: string }[];
 }
 
-export function InboxFeedView(p: InboxFeedViewProps) {
+export const InboxFeedView = memo(function InboxFeedView(p: InboxFeedViewProps) {
   const {
     mode = 'dashboard',
     onOpenAllMessages,
@@ -452,4 +452,4 @@ export function InboxFeedView(p: InboxFeedViewProps) {
       )}
     </>
   );
-}
+});

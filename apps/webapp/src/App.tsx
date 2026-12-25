@@ -7,6 +7,7 @@ import {
   Megaphone,
   MessageSquare,
   Settings,
+  ShieldCheck,
   Store,
   Wallet,
 } from 'lucide-react';
@@ -42,6 +43,7 @@ export function App() {
   const [tab, setTab] = useState<UserTab>('inbox');
   const [user, setUser] = useState<UserSummary | null>(null);
   const [settings, setSettings] = useState<UserSettings | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [sponsor, setSponsor] = useState<SponsorCheckStatus | null>(null);
   const [hasTenantBot, setHasTenantBot] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -70,6 +72,7 @@ export function App() {
     setLoading(true);
     setUser(null);
     setSettings(null);
+    setIsAdmin(false);
     setSponsor(null);
     setHasTenantBot(false);
     setAuthError(false);
@@ -79,6 +82,7 @@ export function App() {
         if (cancelled) return;
         setUser(res.user);
         setSettings(res.settings);
+        setIsAdmin(res.isAdmin);
         setSponsor(sp);
         setHasTenantBot(tn.bots.length > 0);
         applyDesignTokens(res.settings.accentTheme);
@@ -142,9 +146,24 @@ export function App() {
             <h1 className="brand-title">{strings.brand}</h1>
             {strings.subtitleUser ? <p className="brand-subtitle">{strings.subtitleUser}</p> : null}
           </div>
-          <span className="badge-accent">
-            {preview ? strings.previewBadge : strings.onlineBadge}
-          </span>
+          <div className="row" style={{ gap: 8 }}>
+            {isAdmin ? (
+              <button
+                type="button"
+                className="admin-entry-btn"
+                aria-label="پنل مدیریت"
+                onClick={() => {
+                  window.location.href = '/admin.html';
+                }}
+              >
+                <ShieldCheck size={14} />
+                <span>مدیریت</span>
+              </button>
+            ) : null}
+            <span className="badge-accent">
+              {preview ? strings.previewBadge : strings.onlineBadge}
+            </span>
+          </div>
         </header>
 
         {deleted ? (

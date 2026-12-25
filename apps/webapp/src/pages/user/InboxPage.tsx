@@ -150,6 +150,12 @@ export function InboxPage({
     setThread([]);
     setSelected(item);
     setNoteDraft(item.aliasNote ?? '');
+    // Defer network fetch by 1 frame so the Sheet opens immediately on mobile WebViews.
+    await new Promise<void>((resolve) => {
+      requestAnimationFrame(() => {
+        resolve();
+      });
+    });
     try {
       const [detailRes, threadRes] = await Promise.all([
         apiClient.openMessage(item.id),

@@ -8,7 +8,7 @@ import {
   UI_STRINGS,
 } from '@sayeh/shared';
 import { TabBar } from 'glisse';
-import { LayoutDashboard, Settings, ShieldAlert, Users, Wrench } from 'lucide-react';
+import { ArrowRight, LayoutDashboard, Settings, ShieldAlert, Users, Wrench } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 
 const AdminUsersTab = lazy(() =>
@@ -340,9 +340,21 @@ export function AdminApp() {
             <h1 className="brand-title">{strings.brand} • ادمین</h1>
             <p className="brand-subtitle">{strings.subtitleAdmin}</p>
           </div>
-          <span className="badge-accent">
-            {preview ? strings.previewBadge : strings.adminBadge}
-          </span>
+          <div className="row" style={{ gap: 8 }}>
+            <button
+              type="button"
+              className="admin-entry-btn"
+              onClick={() => {
+                window.location.href = '/';
+              }}
+            >
+              <ArrowRight size={14} />
+              <span>بازگشت</span>
+            </button>
+            <span className="badge-accent">
+              {preview ? strings.previewBadge : strings.adminBadge}
+            </span>
+          </div>
         </header>
 
         {!authChecked || loading ? (
