@@ -20,12 +20,40 @@ const CACHE_TTL_MS = 15 * 60_000;
 const META_TTL_MS = 30_000;
 
 const tenantCache = new Map<string, CachedTenantBot>();
+let activeTokensCache: { tokens: string[]; fetchedAt: number } | null = null;
+const ACTIVE_TOKENS_TTL_MS = 60_000;
 
 export function evictTenantBot(tenantId: string): void {
+  activeTokensCache = null;
   const entry = tenantCache.get(tenantId);
   if (!entry) return;
   tenantCache.delete(tenantId);
   logger.info({ tenantId }, 'Evicted tenant bot from dispatcher cache');
+}
+
+export async function getActiveTenantBotTokens(): Promise<string[]> {
+  const now = Date.now();
+  if (activeTokensCache && now - activeTokensCache.fetchedAt <= ACTIVE_TOKENS_TTL_MS) {
+    return activeTokensCache.tokens;
+  }
+  const rows = await prisma.tenantBot.findMany({
+    where: {
+      status: 'ACTIVE',
+      OR: [{ subscriptionUntil: null }, { subscriptionUntil: { gt: new Date(now) } }],
+    },
+    select: { id: true, encryptedToken: true },
+    take: 100,
+  });
+  const tokens: string[] = [];
+  for (const row of rows) {
+    try {
+      tokens.push(decryptSecret(row.encryptedToken));
+    } catch {
+      logger.warn({ tenantId: row.id }, 'Failed to decrypt tenant bot token for initData check');
+    }
+  }
+  activeTokensCache = { tokens, fetchedAt: now };
+  return tokens;
 }
 
 export function getTenantCacheSize(): number {

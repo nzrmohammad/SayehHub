@@ -9,6 +9,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { z } from 'zod';
 import { isAdminTelegramId } from '../../bot/composers/admin.composer.js';
 import { env } from '../../config/env.js';
+import { getActiveTenantBotTokens } from '../../services/tenant-dispatcher.service.js';
 import { upsertTelegramUser, type UserSummaryDTO } from '../../services/user.service.js';
 import { verifyTelegramInitData } from '../telegram-auth.js';
 
@@ -276,7 +277,20 @@ export async function authenticate(
 ): Promise<AuthenticatedContext | null> {
   const rawInitData = request.headers['x-telegram-init-data'];
   const initData = typeof rawInitData === 'string' ? rawInitData : '';
-  const verified = verifyTelegramInitData(initData, env.BOT_TOKEN);
+  let isPrimaryBot = true;
+  let verified = verifyTelegramInitData(initData, env.BOT_TOKEN);
+
+  if (!verified && initData.trim()) {
+    const tenantTokens = await getActiveTenantBotTokens();
+    for (const token of tenantTokens) {
+      const candidate = verifyTelegramInitData(initData, token);
+      if (candidate) {
+        verified = candidate;
+        isPrimaryBot = false;
+        break;
+      }
+    }
+  }
 
   if (!verified) {
     await reply.code(401).send({ error: 'INVALID_INIT_DATA' });
@@ -289,7 +303,7 @@ export async function authenticate(
     firstName: verified.first_name,
   });
 
-  const isAdmin = isAdminTelegramId(verified.id);
+  const isAdmin = isPrimaryBot && isAdminTelegramId(verified.id);
   if (user.isBanned && !isAdmin) {
     await reply.code(403).send({ error: 'USER_BANNED' });
     return null;

@@ -12,7 +12,7 @@ import {
   Wallet,
 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
-import { apiClient, isPreviewMode } from './api/client';
+import { ApiError, apiClient, isPreviewMode } from './api/client';
 import { hasAppPin, LockScreen } from './components/LockScreen';
 import { EmptyState, GlassCard, LoadingState } from './components/UiPrimitives';
 import { useTelegramWebApp } from './hooks/useTelegramWebApp';
@@ -47,7 +47,8 @@ export function App() {
   const [sponsor, setSponsor] = useState<SponsorCheckStatus | null>(null);
   const [hasTenantBot, setHasTenantBot] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [authError, setAuthError] = useState(false);
+  const [authError, setAuthError] = useState<'telegram' | 'banned' | 'server' | null>(null);
+  const [reloadTick, setReloadTick] = useState(0);
   const [deleted, setDeleted] = useState(false);
   const [locked, setLocked] = useState(() => hasAppPin());
   const preview = isPreviewMode();
@@ -64,41 +65,55 @@ export function App() {
     if (!ready) return;
     if (!initData && !isPreviewMode()) {
       setLoading(false);
-      setAuthError(true);
+      setAuthError('telegram');
       return;
     }
 
-    let cancelled = false;
+    const status = { cancelled: false };
     setLoading(true);
     setUser(null);
     setSettings(null);
     setIsAdmin(false);
     setSponsor(null);
     setHasTenantBot(false);
-    setAuthError(false);
+    setAuthError(null);
 
-    Promise.all([apiClient.getMe(), apiClient.getSponsorStatus(), apiClient.listMyTenants()])
-      .then(([res, sp, tn]) => {
-        if (cancelled) return;
+    apiClient
+      .getMe()
+      .then((res) => {
+        if (status.cancelled) return;
         setUser(res.user);
         setSettings(res.settings);
         setIsAdmin(res.isAdmin);
-        setSponsor(sp);
-        setHasTenantBot(tn.bots.length > 0);
         applyDesignTokens(res.settings.accentTheme);
-        setAuthError(false);
+        setAuthError(null);
+
+        void Promise.allSettled([apiClient.getSponsorStatus(), apiClient.listMyTenants()]).then(
+          ([spRes, tnRes]) => {
+            if (status.cancelled) return;
+            if (spRes.status === 'fulfilled') setSponsor(spRes.value);
+            if (tnRes.status === 'fulfilled') setHasTenantBot(tnRes.value.bots.length > 0);
+          },
+        );
       })
-      .catch(() => {
-        if (!cancelled) setAuthError(true);
+      .catch((err: unknown) => {
+        if (status.cancelled) return;
+        if (err instanceof ApiError && err.status === 401) {
+          setAuthError('telegram');
+        } else if (err instanceof ApiError && err.status === 403) {
+          setAuthError('banned');
+        } else {
+          setAuthError('server');
+        }
       })
       .finally(() => {
-        if (!cancelled) setLoading(false);
+        if (!status.cancelled) setLoading(false);
       });
 
     return () => {
-      cancelled = true;
+      status.cancelled = true;
     };
-  }, [ready, initData]);
+  }, [ready, initData, reloadTick]);
 
   const handleCountsChange = useCallback((total: number, unread: number) => {
     setUser((prev) => (prev ? { ...prev, receivedCount: total, unreadCount: unread } : prev));
@@ -173,7 +188,30 @@ export function App() {
           />
         ) : loading ? (
           <LoadingState />
-        ) : authError || !user || !settings ? (
+        ) : authError === 'banned' ? (
+          <EmptyState
+            title="دسترسی حساب محدود شده است"
+            subtitle="این حساب توسط مدیریت مسدود شده است."
+          />
+        ) : authError === 'server' ? (
+          <GlassCard className="empty-state">
+            <div className="stack" style={{ alignItems: 'center' }}>
+              <strong style={{ fontSize: 15 }}>خطا در ارتباط با سرور</strong>
+              <span className="text-secondary" style={{ fontSize: 12.5 }}>
+                لطفاً چند لحظه بعد دوباره تلاش کن.
+              </span>
+              <Button
+                size="sm"
+                variant="filled"
+                onClick={() => {
+                  setReloadTick((n) => n + 1);
+                }}
+              >
+                تلاش مجدد
+              </Button>
+            </div>
+          </GlassCard>
+        ) : authError === 'telegram' || !user || !settings ? (
           <EmptyState
             title={strings.openInTelegramTitle}
             subtitle={strings.openInTelegramSubtitle}
