@@ -1,6 +1,6 @@
 import { toPersianDigits } from '@sayeh/shared';
 import { Spinner } from 'glisse';
-import { CheckCircle2 } from 'lucide-react';
+import { AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 
@@ -96,6 +96,47 @@ export function InlineSuccess(props: { message: string }) {
       <span>{props.message.replace(/^✅\s*/, '')}</span>
     </div>,
     document.body,
+  );
+}
+
+export interface ToastNotice {
+  id: number;
+  tone: 'error' | 'success';
+  text: string;
+}
+
+export function SheetToast(props: { notice: ToastNotice | null; onDismiss: () => void }) {
+  const { notice, onDismiss } = props;
+
+  useEffect(() => {
+    if (!notice) return;
+    const timer = window.setTimeout(() => {
+      onDismiss();
+    }, 2800);
+    return () => {
+      window.clearTimeout(timer);
+    };
+  }, [notice, onDismiss]);
+
+  if (!notice) return null;
+
+  const isError = notice.tone === 'error';
+  return (
+    <div className="sheet-toast-anchor">
+      <div
+        className={`sheet-toast ${isError ? 'sheet-toast--error' : 'sheet-toast--success'}`}
+        role={isError ? 'alert' : 'status'}
+        aria-live="polite"
+        onClick={onDismiss}
+      >
+        {isError ? (
+          <AlertCircle size={15} className="sheet-toast__icon" />
+        ) : (
+          <CheckCircle2 size={15} className="sheet-toast__icon" />
+        )}
+        <span>{notice.text.replace(/^✅\s*/, '')}</span>
+      </div>
+    </div>
   );
 }
 

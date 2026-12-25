@@ -14,18 +14,29 @@ export function setInitData(initData: string): void {
   currentInitData = initData;
 }
 
+function getLiveInitData(): string {
+  const tg = (window as unknown as { Telegram?: { WebApp?: { initData?: string } } }).Telegram
+    ?.WebApp?.initData;
+  return tg && tg.length > 0 ? tg : currentInitData;
+}
+
 export function isPreviewMode(): boolean {
-  return import.meta.env.DEV && !currentInitData;
+  return import.meta.env.DEV && !getLiveInitData();
 }
 
 export async function request<T>(path: string, init?: RequestInit): Promise<T> {
   const headers = new Headers(init?.headers);
-  headers.set('X-Telegram-Init-Data', currentInitData);
+  const activeInitData = getLiveInitData();
+  headers.set('X-Telegram-Init-Data', activeInitData);
   if (init?.body && !headers.has('Content-Type')) {
     headers.set('Content-Type', 'application/json');
   }
 
-  const response = await fetch(path, { ...init, headers });
+  const response = await fetch(path, {
+    ...init,
+    cache: 'no-store',
+    headers,
+  });
   if (!response.ok) {
     let code = `HTTP_${String(response.status)}`;
     try {
@@ -40,5 +51,5 @@ export async function request<T>(path: string, init?: RequestInit): Promise<T> {
 }
 
 export function getRawInitData(): string {
-  return currentInitData;
+  return getLiveInitData();
 }

@@ -1,6 +1,15 @@
 import { UI_STRINGS } from '@sayeh/shared';
 import { Button, TabBar } from 'glisse';
-import { Crown, Inbox, Link2, Megaphone, Settings, Store, Wallet } from 'lucide-react';
+import {
+  Crown,
+  LayoutDashboard,
+  Link2,
+  Megaphone,
+  MessageSquare,
+  Settings,
+  Store,
+  Wallet,
+} from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { apiClient, isPreviewMode } from './api/client';
 import { hasAppPin, LockScreen } from './components/LockScreen';
@@ -26,7 +35,7 @@ const SettingsPage = lazy(() =>
   import('./pages/user/SettingsPage').then((m) => ({ default: m.SettingsPage })),
 );
 
-type UserTab = 'inbox' | 'links' | 'store' | 'wallet' | 'settings';
+type UserTab = 'inbox' | 'messages' | 'links' | 'store' | 'wallet' | 'settings';
 
 export function App() {
   const { initData, tgUser, ready, haptic } = useTelegramWebApp();
@@ -57,8 +66,17 @@ export function App() {
       return;
     }
 
+    let cancelled = false;
+    setLoading(true);
+    setUser(null);
+    setSettings(null);
+    setSponsor(null);
+    setHasTenantBot(false);
+    setAuthError(false);
+
     Promise.all([apiClient.getMe(), apiClient.getSponsorStatus(), apiClient.listMyTenants()])
       .then(([res, sp, tn]) => {
+        if (cancelled) return;
         setUser(res.user);
         setSettings(res.settings);
         setSponsor(sp);
@@ -67,11 +85,15 @@ export function App() {
         setAuthError(false);
       })
       .catch(() => {
-        setAuthError(true);
+        if (!cancelled) setAuthError(true);
       })
       .finally(() => {
-        setLoading(false);
+        if (!cancelled) setLoading(false);
       });
+
+    return () => {
+      cancelled = true;
+    };
   }, [ready, initData]);
 
   const handleCountsChange = useCallback((total: number, unread: number) => {
@@ -97,7 +119,8 @@ export function App() {
       : []),
     { value: 'store', label: strings.tabStore, icon: <Store size={17} /> },
     { value: 'links', label: strings.tabLinks, icon: <Link2 size={17} /> },
-    { value: 'inbox', label: strings.tabInbox, icon: <Inbox size={17} /> },
+    { value: 'messages', label: strings.tabMessages, icon: <MessageSquare size={17} /> },
+    { value: 'inbox', label: strings.tabInbox, icon: <LayoutDashboard size={17} /> },
   ];
 
   if (locked) {
@@ -170,19 +193,25 @@ export function App() {
                 </Button>
               </GlassCard>
             ) : null}
-            {tab === 'inbox' ? (
+            {tab === 'inbox' || tab === 'messages' ? (
               <InboxPage
+                key={user.id}
+                mode={tab === 'inbox' ? 'dashboard' : 'messages'}
+                onOpenAllMessages={() => {
+                  setTab('messages');
+                }}
                 onCountsChange={handleCountsChange}
                 channelUsername={settings.channelUsername}
                 anonymizeVoice={settings.anonymizeVoice}
                 lang={lang}
               />
             ) : null}
-            {tab === 'links' ? <LinksPage /> : null}
-            {tab === 'store' ? <StorePage /> : null}
-            {tab === 'wallet' && hasTenantBot ? <WalletPage /> : null}
+            {tab === 'links' ? <LinksPage key={user.id} /> : null}
+            {tab === 'store' ? <StorePage key={user.id} /> : null}
+            {tab === 'wallet' && hasTenantBot ? <WalletPage key={user.id} /> : null}
             {tab === 'settings' ? (
               <SettingsPage
+                key={user.id}
                 acceptsMessages={user.acceptsMessages}
                 linkCode={user.linkCode}
                 displayName={tgUser?.first_name ?? 'کاربر سایه'}

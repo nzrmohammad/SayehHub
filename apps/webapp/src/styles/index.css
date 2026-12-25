@@ -1181,6 +1181,27 @@ body,
   transform: scale(0.92);
 }
 
+.link-delete-btn {
+  width: 34px;
+  height: 34px;
+  border-radius: var(--sayeh-radius-md);
+  border: 1px solid rgba(239, 68, 68, 0.35);
+  background: rgba(239, 68, 68, 0.12);
+  color: #fecaca;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  cursor: pointer;
+  transition:
+    background 0.14s ease,
+    border-color 0.14s ease,
+    transform 0.12s ease;
+}
+
+.link-delete-btn:active {
+  transform: scale(0.92);
+}
+
 .link-copy-url {
   flex: 1;
   min-width: 0;
@@ -1317,6 +1338,75 @@ body,
   flex-shrink: 0;
 }
 
+/* Floating auto-dismissing toast rendered inside Glisse <dialog> Sheets (top layer) */
+.sheet-toast-anchor {
+  position: sticky;
+  top: 4px;
+  z-index: 30;
+  height: 0;
+  overflow: visible;
+  display: flex;
+  justify-content: center;
+  pointer-events: none;
+}
+
+@keyframes sayeh-sheet-toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(-10px) scale(0.96);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.sheet-toast {
+  pointer-events: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  width: max-content;
+  max-width: 100%;
+  padding: 9px 14px;
+  border-radius: 9999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 1.35;
+  color: #f8fafc;
+  cursor: pointer;
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.48);
+  animation: sayeh-sheet-toast-in 0.2s ease-out both;
+}
+
+.sheet-toast--success {
+  background: #102a22;
+  border: 1px solid rgba(45, 212, 191, 0.55);
+}
+
+.sheet-toast--success .sheet-toast__icon {
+  color: #2dd4bf;
+  flex-shrink: 0;
+}
+
+.sheet-toast--error {
+  background: #2f1419;
+  border: 1px solid rgba(239, 68, 68, 0.55);
+  color: #fee2e2;
+}
+
+.sheet-toast--error .sheet-toast__icon {
+  color: #f87171;
+  flex-shrink: 0;
+}
+
+.sheet-msg-date {
+  align-self: flex-end;
+  font-size: 11px;
+  color: var(--sayeh-text-muted);
+  margin-top: 2px;
+}
+
 /* Disable Glisse's expensive SVG feDisplacementMap lens filter on mobile WebViews
    while preserving valid, GPU-friendly frosted glass styling and spring physics. */
 .lg-glass {
@@ -1379,17 +1469,51 @@ body,
   font-weight: 700;
 }
 
+/* Sleek compact 44×24 toggle with circular 18×18 thumb (replaces Glisse's stretched oval switch) */
 .lg-switch {
-  --lg-scale: calc(22 / 67);
+  width: 44px !important;
+  height: 24px !important;
+  min-width: 44px;
+  flex-shrink: 0;
+}
+
+.lg-switch-bed {
+  inset: 0 !important;
 }
 
 .lg-switch-track {
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.36);
+  inset: 0 !important;
+  border-radius: 9999px !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: rgba(163, 174, 194, 0.22);
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+
+.lg-switch-fill {
+  inset: 0 !important;
+  border-radius: 9999px !important;
+  background: linear-gradient(135deg, var(--sayeh-brand-primary), var(--sayeh-brand-accent));
+  transition: opacity 0.18s ease;
+}
+
+.lg-switch-thumb {
+  top: 3px !important;
+  left: 3px !important;
+  width: 18px !important;
+  height: 18px !important;
+  border-radius: 9999px !important;
+  background: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35) !important;
+  transform: translateX(0) !important;
+  transition: transform 0.18s cubic-bezier(0.22, 1, 0.36, 1) !important;
+}
+
+.lg-switch[aria-checked='true'] .lg-switch-thumb {
+  transform: translateX(20px) !important;
 }
 
 .lg-switch[aria-checked='true'] .lg-switch-fill {
-  box-shadow: 0 0 12px color-mix(in srgb, var(--sayeh-brand-primary) 42%, transparent);
+  box-shadow: 0 0 10px color-mix(in srgb, var(--sayeh-brand-primary) 38%, transparent);
 }
 
 /* ── Profile Hero & Tabbed Settings (matching reference liquid-glass aesthetic) ── */

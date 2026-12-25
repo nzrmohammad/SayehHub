@@ -56,6 +56,7 @@ export interface UiStrings {
   subtitleAdmin: string;
   // User 5-tab bar
   tabInbox: string;
+  tabMessages: string;
   tabLinks: string;
   tabStore: string;
   tabPolls: string;
@@ -99,7 +100,8 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     brand: 'سایه',
     subtitleUser: '',
     subtitleAdmin: 'پنل مدیریت مستقل',
-    tabInbox: 'صندوق',
+    tabInbox: 'داشبورد',
+    tabMessages: 'پیام‌ها',
     tabLinks: 'لینک‌ها',
     tabStore: 'فروشگاه',
     tabPolls: 'نظرسنجی',
@@ -140,7 +142,8 @@ export const UI_STRINGS: Record<AppLanguage, UiStrings> = {
     brand: 'Sayeh',
     subtitleUser: '',
     subtitleAdmin: 'Standalone Admin Console',
-    tabInbox: 'Inbox',
+    tabInbox: 'Dashboard',
+    tabMessages: 'Messages',
     tabLinks: 'Links',
     tabStore: 'Store',
     tabPolls: 'Polls',

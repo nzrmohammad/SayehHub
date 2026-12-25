@@ -19,14 +19,14 @@ import {
 import { apiClient } from '../api/client';
 import { formatAnonymousAlias } from '@sayeh/shared';
 import type { MessageItem, QuickReplyItem, ThreadMessageItem } from '../types';
-import { formatPersianDate, GlassCard, InlineError } from './UiPrimitives';
+import { formatPersianDate, GlassCard, SheetToast, type ToastNotice } from './UiPrimitives';
 
 export interface MessageDetailSheetProps {
   selected: MessageItem | null;
   setSelected: (m: MessageItem | null) => void;
   setItems: (updater: (prev: MessageItem[]) => MessageItem[]) => void;
-  error?: string | null;
-  feedback?: string | null;
+  notice?: ToastNotice | null;
+  onDismissNotice?: () => void;
   senderTitle: (m: MessageItem) => string;
   anonymizeVoice: boolean;
   thread: ThreadMessageItem[];
@@ -38,7 +38,6 @@ export interface MessageDetailSheetProps {
   busyAction: boolean;
   setFeedback: (v: string) => void;
   setConfirmDeleteOpen: (v: boolean) => void;
-  onSaveNote: (aliasId: string, note: string | null) => Promise<void>;
   onReact: (emoji: string) => Promise<void>;
   onSetTag: (tag: string) => Promise<void>;
   onReply: (override?: string) => Promise<void>;
@@ -57,8 +56,8 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
     selected,
     setSelected,
     setItems,
-    error,
-    feedback,
+    notice = null,
+    onDismissNotice,
     senderTitle,
     anonymizeVoice,
     thread,
@@ -98,18 +97,13 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
     >
       {selected ? (
         <div className="sheet-stack">
-          {error ? <InlineError message={error} /> : null}
-          {feedback ? (
-            <div className="inline-success" role="status">
-              {feedback}
-            </div>
-          ) : null}
+          <SheetToast
+            notice={notice}
+            onDismiss={() => {
+              onDismissNotice?.();
+            }}
+          />
           <div className="sheet-msg-box">
-            <span className="text-secondary" style={{ fontSize: 11.5 }}>
-              {formatPersianDate(selected.createdAt)} •{' '}
-              {FA_MESSAGES.mediaLabels[selected.mediaType]}
-            </span>
-
             {selected.identityMode === 'REVEALED' &&
             (selected.revealedUsername || selected.revealedTelegramId) ? (
               <GlassCard className="row-between">
@@ -226,10 +220,17 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
                 ))}
               </div>
             ) : (
-              <p className="msg-body" style={{ fontSize: 15, margin: 0 }}>
+              <p className="msg-body" style={{ fontSize: 15, margin: 0, textAlign: 'right' }}>
                 {selected.text ?? `[${FA_MESSAGES.mediaLabels[selected.mediaType]}]`}
               </p>
             )}
+
+            <span className="sheet-msg-date">
+              {selected.mediaType !== 'TEXT'
+                ? `${FA_MESSAGES.mediaLabels[selected.mediaType]} • `
+                : ''}
+              {formatPersianDate(selected.createdAt)}
+            </span>
           </div>
 
           <div className="reaction-row" aria-label="واکنش سریع">
@@ -248,12 +249,12 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
             ))}
           </div>
 
-          <div className="inbox-folder-strip" aria-label="برچسب پیام">
+          <div className="sheet-option-grid" aria-label="برچسب پیام">
             {MESSAGE_TAGS.map((tag) => (
               <button
                 key={tag}
                 type="button"
-                className={`preset-chip filter-pill--compact ${selected.tag === tag ? 'theme-swatch--active' : ''}`}
+                className={`preset-chip ${selected.tag === tag ? 'theme-swatch--active' : ''}`}
                 onClick={() => {
                   void handleSetTag(tag);
                 }}

@@ -35,6 +35,8 @@ import {
 } from './UiPrimitives';
 
 export interface InboxFeedViewProps {
+  mode?: 'dashboard' | 'messages';
+  onOpenAllMessages?: () => void;
   strings: {
     totalMessages: string;
     unreadMessages: string;
@@ -74,6 +76,8 @@ export interface InboxFeedViewProps {
 
 export function InboxFeedView(p: InboxFeedViewProps) {
   const {
+    mode = 'dashboard',
+    onOpenAllMessages,
     strings,
     total,
     unread,
@@ -124,228 +128,257 @@ export function InboxFeedView(p: InboxFeedViewProps) {
     await p.onLoadMore();
   };
 
+  const isDashboard = mode === 'dashboard';
+  const visibleItems = isDashboard ? items.slice(0, 3) : items;
+
   return (
     <>
-      <div className="stats-grid">
-        <StatTile label={strings.totalMessages} value={total} />
-        <StatTile label={strings.unreadMessages} value={unread} accent />
-      </div>
+      {isDashboard ? (
+        <>
+          <div className="stats-grid">
+            <StatTile label={strings.totalMessages} value={total} />
+            <StatTile label={strings.unreadMessages} value={unread} accent />
+          </div>
 
-      {advStats ? (
-        <GlassCard className="adv-stats-strip">
-          <div>
-            <span className="adv-stats__val">
-              {advStats.peakHour !== null ? `${toPersianDigits(advStats.peakHour)}:۰۰` : '—'}
-            </span>
-            <span className="adv-stats__lbl">شلوغ‌ترین ساعت</span>
-          </div>
-          <div>
-            <span className="adv-stats__val text-accent">
-              {toPersianDigits(advStats.replyRatePercent)}٪
-            </span>
-            <span className="adv-stats__lbl">نرخ پاسخگویی</span>
-          </div>
-          <div>
-            <span className="adv-stats__val">{toPersianDigits(advStats.topLinkClicks)}</span>
-            <span className="adv-stats__lbl">{advStats.topLinkLabel ?? 'بهترین لینک'}</span>
-          </div>
-        </GlassCard>
-      ) : null}
+          {advStats ? (
+            <GlassCard className="adv-stats-strip">
+              <div>
+                <span className="adv-stats__val">
+                  {advStats.peakHour !== null ? `${toPersianDigits(advStats.peakHour)}:۰۰` : '—'}
+                </span>
+                <span className="adv-stats__lbl">شلوغ‌ترین ساعت</span>
+              </div>
+              <div>
+                <span className="adv-stats__val text-accent">
+                  {toPersianDigits(advStats.replyRatePercent)}٪
+                </span>
+                <span className="adv-stats__lbl">نرخ پاسخگویی</span>
+              </div>
+              <div>
+                <span className="adv-stats__val">{toPersianDigits(advStats.topLinkClicks)}</span>
+                <span className="adv-stats__lbl">{advStats.topLinkLabel ?? 'بهترین لینک'}</span>
+              </div>
+            </GlassCard>
+          ) : null}
 
-      {weekly.length > 0 ? (
-        <div className="stack">
-          <div className="row-between" style={{ padding: '0 2px' }}>
-            <span className="text-secondary" style={{ fontSize: 12 }}>
-              روند فعالیت روزانه
-            </span>
-            <span className="tip-badge">
-              <Flame size={11} /> استریک:{' '}
-              {toPersianDigits(weekly.filter((p) => p.count > 0).length)} روز از ۷ روز
-            </span>
-          </div>
-          <SparkBarChart
-            title="روند ۷ روز گذشته"
-            data={weekly.map((p) => ({ label: p.date.slice(5), value: p.count }))}
-            unit="پیام"
+          {weekly.length > 0 ? (
+            <div className="stack">
+              <div className="row-between" style={{ padding: '0 2px' }}>
+                <span className="text-secondary" style={{ fontSize: 12 }}>
+                  روند فعالیت روزانه
+                </span>
+                <span className="tip-badge">
+                  <Flame size={11} /> استریک:{' '}
+                  {toPersianDigits(weekly.filter((p) => p.count > 0).length)} روز از ۷ روز
+                </span>
+              </div>
+              <SparkBarChart
+                title="روند ۷ روز گذشته"
+                data={weekly.map((p) => ({ label: p.date.slice(5), value: p.count }))}
+                unit="پیام"
+              />
+            </div>
+          ) : null}
+
+          {digest ? (
+            <GlassCard className="stack">
+              <div className="row-between">
+                <strong style={{ fontSize: 13 }}>خلاصه هفته تو</strong>
+                {digest.totalTipStars > 0 ? (
+                  <span className="tip-badge">
+                    <Star size={11} fill="currentColor" /> {toPersianDigits(digest.totalTipStars)}
+                  </span>
+                ) : null}
+              </div>
+              <div className="digest-grid">
+                <div>
+                  <span className="adv-stats__val">{toPersianDigits(digest.weekMessages)}</span>
+                  <span className="adv-stats__lbl">پیام این هفته</span>
+                </div>
+                <div>
+                  <span className="adv-stats__val text-accent">
+                    {digest.topTag ? `#${digest.topTag}` : '—'}
+                  </span>
+                  <span className="adv-stats__lbl">برچسب غالب</span>
+                </div>
+                <div>
+                  <span className="adv-stats__val">{digest.topReaction ?? '—'}</span>
+                  <span className="adv-stats__lbl">واکنش محبوب</span>
+                </div>
+              </div>
+            </GlassCard>
+          ) : null}
+
+          <SectionHeader
+            title="آخرین پیام‌ها"
+            trailing={
+              onOpenAllMessages ? (
+                <Button size="sm" variant="glass" onClick={onOpenAllMessages}>
+                  مشاهده همه
+                </Button>
+              ) : null
+            }
           />
-        </div>
-      ) : null}
-
-      {digest ? (
-        <GlassCard className="stack">
-          <div className="row-between">
-            <strong style={{ fontSize: 13 }}>خلاصه هفته تو</strong>
-            {digest.totalTipStars > 0 ? (
-              <span className="tip-badge">
-                <Star size={11} fill="currentColor" /> {toPersianDigits(digest.totalTipStars)}
-              </span>
-            ) : null}
-          </div>
-          <div className="digest-grid">
-            <div>
-              <span className="adv-stats__val">{toPersianDigits(digest.weekMessages)}</span>
-              <span className="adv-stats__lbl">پیام این هفته</span>
-            </div>
-            <div>
-              <span className="adv-stats__val text-accent">
-                {digest.topTag ? `#${digest.topTag}` : '—'}
-              </span>
-              <span className="adv-stats__lbl">برچسب غالب</span>
-            </div>
-            <div>
-              <span className="adv-stats__val">{digest.topReaction ?? '—'}</span>
-              <span className="adv-stats__lbl">واکنش محبوب</span>
-            </div>
-          </div>
-        </GlassCard>
-      ) : null}
-
-      <div className="inbox-toolbar">
-        <div className="inbox-search-row">
-          <div style={{ flex: 1, minWidth: 0 }}>
-            <SearchField
-              value={search}
-              onValueChange={setSearch}
-              placeholder={strings.searchPlaceholder}
-              aria-label={strings.searchPlaceholder}
-            />
-          </div>
-          <button
-            type="button"
-            className={`inbox-filter-btn ${activeTag !== null ? 'inbox-filter-btn--active' : ''}`}
-            aria-label="فیلتر برچسب‌ها"
-            title="فیلتر برچسب‌ها"
-            onClick={() => {
-              setTagSheetOpen(true);
-            }}
-          >
-            <SlidersHorizontal size={16} />
-            {activeTag !== null ? <span className="inbox-filter-dot" aria-hidden="true" /> : null}
-          </button>
-        </div>
-
-        <div className="inbox-folder-strip" aria-label="پوشه‌های هوشمند">
-          {SMART_FOLDERS.map((f) => (
-            <button
-              key={f.id}
-              type="button"
-              className={`filter-pill filter-pill--compact ${filter === f.id ? 'filter-pill--active' : ''}`}
-              onClick={() => {
-                setFilter(f.id);
-              }}
-            >
-              {f.label}
-            </button>
-          ))}
-        </div>
-
-        {activeTag !== null ? (
-          <div className="row" style={{ gap: 6 }}>
-            <button
-              type="button"
-              className="preset-chip theme-swatch--active row"
-              style={{ gap: 4 }}
-              onClick={() => {
-                setActiveTag(null);
-              }}
-            >
-              <span>#{activeTag}</span>
-              <X size={12} />
-            </button>
-          </div>
-        ) : null}
-      </div>
-
-      <Sheet
-        open={tagSheetOpen}
-        onOpenChange={setTagSheetOpen}
-        title="فیلتر برچسب پیام‌ها"
-        closeButton
-        handle
-      >
-        <div className="stack" style={{ padding: 16 }}>
-          <div className="chip-wrap">
-            <button
-              type="button"
-              className={`preset-chip ${activeTag === null ? 'theme-swatch--active' : ''}`}
-              onClick={() => {
-                setActiveTag(null);
-                setTagSheetOpen(false);
-              }}
-            >
-              همه برچسب‌ها
-            </button>
-            {MESSAGE_TAGS.map((tag) => (
+        </>
+      ) : (
+        <>
+          <div className="inbox-toolbar">
+            <div className="inbox-search-row">
+              <div style={{ flex: 1, minWidth: 0 }}>
+                <SearchField
+                  value={search}
+                  onValueChange={setSearch}
+                  placeholder={strings.searchPlaceholder}
+                  aria-label={strings.searchPlaceholder}
+                />
+              </div>
               <button
-                key={tag}
                 type="button"
-                className={`preset-chip ${activeTag === tag ? 'theme-swatch--active' : ''}`}
+                className={`inbox-filter-btn ${activeTag !== null ? 'inbox-filter-btn--active' : ''}`}
+                aria-label="فیلتر برچسب‌ها"
+                title="فیلتر برچسب‌ها"
                 onClick={() => {
-                  setActiveTag(activeTag === tag ? null : tag);
-                  setTagSheetOpen(false);
+                  setTagSheetOpen(true);
                 }}
               >
-                #{tag}
+                <SlidersHorizontal size={16} />
+                {activeTag !== null ? (
+                  <span className="inbox-filter-dot" aria-hidden="true" />
+                ) : null}
               </button>
-            ))}
+            </div>
+
+            <div className="inbox-folder-strip" aria-label="پوشه‌های هوشمند">
+              {SMART_FOLDERS.map((f) => (
+                <button
+                  key={f.id}
+                  type="button"
+                  className={`filter-pill filter-pill--compact ${filter === f.id ? 'filter-pill--active' : ''}`}
+                  onClick={() => {
+                    setFilter(f.id);
+                  }}
+                >
+                  {f.label}
+                </button>
+              ))}
+            </div>
+
+            {activeTag !== null ? (
+              <div className="row" style={{ gap: 6 }}>
+                <button
+                  type="button"
+                  className="preset-chip theme-swatch--active row"
+                  style={{ gap: 4 }}
+                  onClick={() => {
+                    setActiveTag(null);
+                  }}
+                >
+                  <span>#{activeTag}</span>
+                  <X size={12} />
+                </button>
+              </div>
+            ) : null}
           </div>
-        </div>
-      </Sheet>
 
-      <SectionHeader title="پیام‌های دریافتی" />
-      <div className="inbox-action-grid">
-        <Button
-          size="sm"
-          variant="glass"
-          icon={<BookOpen size={14} />}
-          onClick={() => {
-            void handleExportHtml();
-          }}
-        >
-          کتابچه
-        </Button>
-        <Button
-          size="sm"
-          variant="glass"
-          icon={<Download size={14} />}
-          onClick={() => {
-            void handleExportJson();
-          }}
-        >
-          JSON
-        </Button>
-        <Button
-          size="sm"
-          variant="glass"
-          icon={<Trash2 size={14} />}
-          loading={busyAction}
-          onClick={() => {
-            setConfirmClearReadOpen(true);
-          }}
-        >
-          پاک‌سازی
-        </Button>
-      </div>
+          <Sheet
+            open={tagSheetOpen}
+            onOpenChange={setTagSheetOpen}
+            title="فیلتر برچسب پیام‌ها"
+            closeButton
+            handle
+          >
+            <div className="sheet-stack">
+              <div className="chip-wrap">
+                <button
+                  type="button"
+                  className={`preset-chip ${activeTag === null ? 'theme-swatch--active' : ''}`}
+                  onClick={() => {
+                    setActiveTag(null);
+                    setTagSheetOpen(false);
+                  }}
+                >
+                  همه برچسب‌ها
+                </button>
+                {MESSAGE_TAGS.map((tag) => (
+                  <button
+                    key={tag}
+                    type="button"
+                    className={`preset-chip ${activeTag === tag ? 'theme-swatch--active' : ''}`}
+                    onClick={() => {
+                      setActiveTag(activeTag === tag ? null : tag);
+                      setTagSheetOpen(false);
+                    }}
+                  >
+                    #{tag}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </Sheet>
 
-      {musicItems.length > 0 ? (
-        <Button size="sm" variant="glass" icon={<Copy size={14} />} onClick={handleCopyPlaylist}>
-          کپی لیست آهنگ‌ها ({toPersianDigits(musicItems.length)})
-        </Button>
-      ) : null}
+          <SectionHeader title="پیام‌های دریافتی" />
+          <div className="inbox-action-grid">
+            <Button
+              size="sm"
+              variant="glass"
+              icon={<BookOpen size={14} />}
+              onClick={() => {
+                void handleExportHtml();
+              }}
+            >
+              کتابچه
+            </Button>
+            <Button
+              size="sm"
+              variant="glass"
+              icon={<Download size={14} />}
+              onClick={() => {
+                void handleExportJson();
+              }}
+            >
+              JSON
+            </Button>
+            <Button
+              size="sm"
+              variant="glass"
+              icon={<Trash2 size={14} />}
+              loading={busyAction}
+              onClick={() => {
+                setConfirmClearReadOpen(true);
+              }}
+            >
+              پاک‌سازی
+            </Button>
+          </div>
+
+          {musicItems.length > 0 ? (
+            <Button
+              size="sm"
+              variant="glass"
+              icon={<Copy size={14} />}
+              onClick={handleCopyPlaylist}
+            >
+              کپی لیست آهنگ‌ها ({toPersianDigits(musicItems.length)})
+            </Button>
+          ) : null}
+        </>
+      )}
 
       {error ? <InlineError message={error} /> : null}
       {feedback ? <InlineSuccess message={feedback} /> : null}
 
       {loading ? (
         <LoadingState />
-      ) : items.length === 0 ? (
+      ) : visibleItems.length === 0 ? (
         <EmptyState title={FA_MESSAGES.historyEmpty(filter)} />
       ) : (
         <div className="stack">
-          <span className="text-muted" style={{ fontSize: 11 }}>
-            نکته: برای ستاره به راست و برای حذف به چپ بکش.
-          </span>
-          {items.map((item) => {
+          {!isDashboard ? (
+            <span className="text-muted" style={{ fontSize: 11 }}>
+              نکته: برای ستاره به راست و برای حذف به چپ بکش.
+            </span>
+          ) : null}
+          {visibleItems.map((item) => {
             const musicHit = detectMusicLink(item.text);
             const isMusic = item.mediaType === 'AUDIO' || musicHit !== null;
             const dt = formatPersianDateParts(item.createdAt);
@@ -420,7 +453,7 @@ export function InboxFeedView(p: InboxFeedViewProps) {
             );
           })}
 
-          {nextCursor ? (
+          {!isDashboard && nextCursor ? (
             <Button
               variant="glass"
               loading={loadingMore}

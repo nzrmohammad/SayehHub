@@ -41,17 +41,32 @@ export function useTelegramWebApp(): {
   const [ready, setReady] = useState(false);
 
   useEffect(() => {
-    const webApp = window.Telegram?.WebApp;
-    if (webApp) {
+    const syncFromTelegram = () => {
+      const webApp = window.Telegram?.WebApp;
+      if (!webApp) return;
       webApp.ready();
       webApp.expand();
       webApp.setHeaderColor?.(designTokens.colors.bg.base);
       webApp.setBackgroundColor?.(designTokens.colors.bg.base);
-      setInitData(webApp.initData);
-      setState(webApp.initData);
+      const nextInitData = webApp.initData;
+      setInitData(nextInitData);
+      setState((prev) => (prev === nextInitData ? prev : nextInitData));
       setTgUser(webApp.initDataUnsafe?.user ?? null);
-    }
+    };
+
+    syncFromTelegram();
     setReady(true);
+
+    // Re-sync when Android/iOS Telegram WebView restores a cached page across account switches.
+    const handleVisibility = () => {
+      if (document.visibilityState === 'visible') syncFromTelegram();
+    };
+    window.addEventListener('pageshow', syncFromTelegram);
+    document.addEventListener('visibilitychange', handleVisibility);
+    return () => {
+      window.removeEventListener('pageshow', syncFromTelegram);
+      document.removeEventListener('visibilitychange', handleVisibility);
+    };
   }, []);
 
   const haptic = () => {

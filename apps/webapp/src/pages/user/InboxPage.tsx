@@ -1,7 +1,11 @@
 import {
+  buildScheduledPostText,
+  downloadInboxHtml,
+  downloadInboxJson,
   formatSenderTitle as senderTitle,
+  getLastOutgoingText,
+  loadInboxMeta,
   SMART_FOLDERS,
-  triggerDownload,
 } from '../../components/inbox-utils';
 import { InboxFeedView } from '../../components/InboxFeedView';
 import { MessageDetailSheet } from '../../components/MessageDetailSheet';
@@ -14,7 +18,8 @@ import {
 } from '@sayeh/shared';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
-import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { InboxConfirmDialogs, type InboxConfirmKind } from '../../components/InboxConfirmDialogs';
+import type { ToastNotice } from '../../components/UiPrimitives';
 
 const StoryCardModal = lazy(() =>
   import('../../components/StoryCardModal').then((m) => ({ default: m.StoryCardModal })),
@@ -29,11 +34,15 @@ import type {
 } from '../../types';
 
 export function InboxPage({
+  mode = 'dashboard',
+  onOpenAllMessages,
   onCountsChange,
   channelUsername,
   anonymizeVoice,
   lang,
 }: {
+  mode?: 'dashboard' | 'messages';
+  onOpenAllMessages?: () => void;
   onCountsChange: (total: number, unread: number) => void;
   channelUsername: string | null;
   anonymizeVoice: boolean;
@@ -55,14 +64,26 @@ export function InboxPage({
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<string | null>(null);
+  const [sheetNotice, setSheetNotice] = useState<ToastNotice | null>(null);
+
+  const notifyError = useCallback((text: string) => {
+    setFeedback(null);
+    setError(text);
+    setSheetNotice({ id: Date.now(), tone: 'error', text });
+  }, []);
+
+  const notifySuccess = useCallback((text: string) => {
+    setError(null);
+    setFeedback(text);
+    setSheetNotice({ id: Date.now(), tone: 'success', text });
+  }, []);
 
   const [selected, setSelected] = useState<MessageItem | null>(null);
   const [thread, setThread] = useState<ThreadMessageItem[]>([]);
   const [replyText, setReplyText] = useState('');
   const [busyAction, setBusyAction] = useState(false);
   const [storyOpen, setStoryOpen] = useState(false);
-  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
-  const [confirmClearReadOpen, setConfirmClearReadOpen] = useState(false);
+  const [confirmKind, setConfirmKind] = useState<InboxConfirmKind>(null);
   const [noteDraft, setNoteDraft] = useState('');
 
   const fetchPage = useCallback(
@@ -94,19 +115,13 @@ export function InboxPage({
   );
 
   useEffect(() => {
-    void Promise.all([
-      apiClient.getWeeklyStats(),
-      apiClient.getAdvancedStats(),
-      apiClient.getWeeklyDigest(),
-      apiClient.listQuickReplies(),
-      apiClient.getStarsStatus(),
-    ])
-      .then(([wRes, aRes, dRes, qRes, sRes]) => {
-        setWeekly(wRes.points);
-        setAdvStats(aRes);
-        setDigest(dRes);
-        setQuickReplies(qRes.items);
-        setIsProUser(sRes.isPro);
+    void loadInboxMeta()
+      .then((m) => {
+        setWeekly(m.weekly);
+        setAdvStats(m.advStats);
+        setDigest(m.digest);
+        setQuickReplies(m.quickReplies);
+        setIsProUser(m.isProUser);
       })
       .catch(() => undefined);
   }, []);
@@ -130,6 +145,7 @@ export function InboxPage({
   const handleOpen = async (item: MessageItem) => {
     setError(null);
     setFeedback(null);
+    setSheetNotice(null);
     setReplyText('');
     setThread([]);
     setSelected(item);
@@ -152,14 +168,22 @@ export function InboxPage({
     }
   };
 
+  const patchSelected = (patch: Partial<MessageItem>, sortByPin = false) => {
+    if (!selected) return;
+    const updated = { ...selected, ...patch };
+    setSelected(updated);
+    setItems((prev) => {
+      const next = prev.map((m) => (m.id === selected.id ? updated : m));
+      return sortByPin ? next.sort((a, b) => Number(b.isPinned) - Number(a.isPinned)) : next;
+    });
+  };
+
   const handleToggleStar = async () => {
     if (!selected) return;
     setBusyAction(true);
     try {
       const res = await apiClient.toggleStar(selected.id);
-      const updated = { ...selected, isStarred: res.isStarred };
-      setSelected(updated);
-      setItems((prev) => prev.map((m) => (m.id === selected.id ? updated : m)));
+      patchSelected({ isStarred: res.isStarred });
     } finally {
       setBusyAction(false);
     }
@@ -170,16 +194,10 @@ export function InboxPage({
     setBusyAction(true);
     try {
       const res = await apiClient.togglePin(selected.id);
-      const updated = { ...selected, isPinned: res.isPinned };
-      setSelected(updated);
-      setItems((prev) =>
-        prev
-          .map((m) => (m.id === selected.id ? updated : m))
-          .sort((a, b) => Number(b.isPinned) - Number(a.isPinned)),
-      );
-      setFeedback(res.isPinned ? 'پیام در بالای صندوق پین شد.' : 'پین پیام برداشته شد.');
+      patchSelected({ isPinned: res.isPinned }, true);
+      notifySuccess(res.isPinned ? 'پیام در بالای صندوق پین شد.' : 'پین پیام برداشته شد.');
     } catch {
-      setError('حداکثر می‌توانی ۳ پیام همزمان پین کنی.');
+      notifyError('حداکثر می‌توانی ۳ پیام همزمان پین کنی.');
     } finally {
       setBusyAction(false);
     }
@@ -191,9 +209,7 @@ export function InboxPage({
     setBusyAction(true);
     try {
       const res = await apiClient.setTag(selected.id, nextTag);
-      const updated = { ...selected, tag: res.tag };
-      setSelected(updated);
-      setItems((prev) => prev.map((m) => (m.id === selected.id ? updated : m)));
+      patchSelected({ tag: res.tag });
     } finally {
       setBusyAction(false);
     }
@@ -204,10 +220,8 @@ export function InboxPage({
     setBusyAction(true);
     try {
       const res = await apiClient.reactMessage(selected.id, emoji);
-      const updated = { ...selected, reaction: res.reaction };
-      setSelected(updated);
-      setItems((prev) => prev.map((m) => (m.id === selected.id ? updated : m)));
-      setFeedback(
+      patchSelected({ reaction: res.reaction });
+      notifySuccess(
         res.reaction
           ? `واکنش ${res.reaction} ثبت شد و به فرستنده اطلاع داده شد.`
           : 'واکنش برداشته شد.',
@@ -220,17 +234,18 @@ export function InboxPage({
   const handlePublishChannel = async () => {
     if (!selected) return;
     if (!channelUsername) {
-      setError('ابتدا آیدی کانالت را در بخش تنظیمات ثبت کن.');
+      notifyError('ابتدا آیدی کانالت را در بخش تنظیمات ثبت کن.');
       return;
     }
     setBusyAction(true);
     try {
-      const lastReply =
-        [...thread].reverse().find((m) => m.direction === 'outgoing')?.text ?? undefined;
-      const res = await apiClient.publishToChannel(selected.id, replyText.trim() || lastReply);
-      setFeedback(`پیام با موفقیت در کانال @${res.channel} منتشر شد.`);
+      const res = await apiClient.publishToChannel(
+        selected.id,
+        replyText.trim() || getLastOutgoingText(thread),
+      );
+      notifySuccess(`پیام با موفقیت در کانال @${res.channel} منتشر شد.`);
     } catch {
-      setError('انتشار در کانال ناموفق بود؛ مطمئن شو بات ادمین کانال است.');
+      notifyError('انتشار در کانال ناموفق بود؛ مطمئن شو بات ادمین کانال است.');
     } finally {
       setBusyAction(false);
     }
@@ -239,24 +254,18 @@ export function InboxPage({
   const handleScheduleChannel = async () => {
     if (!selected) return;
     if (!channelUsername) {
-      setError('ابتدا آیدی کانالت را در بخش تنظیمات ثبت کن.');
+      notifyError('ابتدا آیدی کانالت را در بخش تنظیمات ثبت کن.');
       return;
     }
     setBusyAction(true);
     try {
-      const lastReply = [...thread].reverse().find((m) => m.direction === 'outgoing')?.text;
-      const replyDraft = replyText.trim() || (lastReply ?? '');
-      const bodyText = [
-        selected.text ?? `[${FA_MESSAGES.mediaLabels[selected.mediaType]}]`,
-        replyDraft ? `\nپاسخ: ${replyDraft}` : '',
-      ].join('\n');
       await apiClient.enqueueScheduledPost({
         messageId: selected.id,
-        text: bodyText,
+        text: buildScheduledPostText(selected, thread, replyText),
       });
-      setFeedback('پیام به صف زمان‌بندی‌شده کانال اضافه شد.');
+      notifySuccess('پیام به صف زمان‌بندی‌شده کانال اضافه شد.');
     } catch {
-      setError('افزودن به صف زمان‌بندی ناموفق بود.');
+      notifyError('افزودن به صف زمان‌بندی ناموفق بود.');
     } finally {
       setBusyAction(false);
     }
@@ -285,7 +294,7 @@ export function InboxPage({
 
   const handleSwipeDelete = (item: MessageItem) => {
     setSelected(item);
-    setConfirmDeleteOpen(true);
+    setConfirmKind('delete');
   };
 
   const handleDelete = async () => {
@@ -297,7 +306,7 @@ export function InboxPage({
       const nextTotal = Math.max(0, total - 1);
       setTotal(nextTotal);
       onCountsChange(nextTotal, unread);
-      setConfirmDeleteOpen(false);
+      setConfirmKind(null);
       setSelected(null);
       setFeedback(FA_MESSAGES.messageDeleted);
     } finally {
@@ -311,7 +320,10 @@ export function InboxPage({
     try {
       const res = await apiClient.toggleBlockAlias(selected.aliasId);
       setSelected({ ...selected, isBlocked: res.blocked });
-      setFeedback(FA_MESSAGES.blockToggled(formatAnonymousAlias(res.aliasNumber), res.blocked));
+      setConfirmKind(null);
+      notifySuccess(FA_MESSAGES.blockToggled(formatAnonymousAlias(res.aliasNumber), res.blocked));
+    } catch {
+      notifyError('تغییر وضعیت بلاک ناموفق بود.');
     } finally {
       setBusyAction(false);
     }
@@ -322,9 +334,12 @@ export function InboxPage({
     setBusyAction(true);
     try {
       const res = await apiClient.reportMessage(selected.id);
-      setFeedback(
+      setConfirmKind(null);
+      notifySuccess(
         res.status === 'duplicate' ? FA_MESSAGES.reportDuplicate : FA_MESSAGES.reportSubmitted,
       );
+    } catch {
+      notifyError('ثبت گزارش ناموفق بود.');
     } finally {
       setBusyAction(false);
     }
@@ -347,39 +362,30 @@ export function InboxPage({
         },
       ]);
       setReplyText('');
-      setFeedback(FA_MESSAGES.replySent);
+      notifySuccess(FA_MESSAGES.replySent);
     } catch {
-      setError('ارسال پاسخ ناموفق بود.');
+      notifyError('ارسال پاسخ ناموفق بود.');
     } finally {
       setBusyAction(false);
     }
   };
 
-  const handleExportJson = async () => {
+  const runExport = async (fn: () => Promise<void>, okMessage: string) => {
     try {
-      const data = await apiClient.exportMessages();
-      triggerDownload(JSON.stringify(data, null, 2), 'sayeh-messages.json', 'application/json');
-      setFeedback('فایل JSON تاریخچه دانلود شد.');
+      await fn();
+      setFeedback(okMessage);
     } catch {
       setError('ساخت فایل خروجی ناموفق بود.');
     }
   };
-
-  const handleExportHtml = async () => {
-    try {
-      const html = await apiClient.exportMessagesHtml();
-      triggerDownload(html, 'sayeh-keepsake.html', 'text/html;charset=utf-8');
-      setFeedback('کتابچه یادگاری HTML دانلود شد!');
-    } catch {
-      setError('ساخت کتابچه HTML ناموفق بود.');
-    }
-  };
+  const handleExportJson = () => runExport(downloadInboxJson, 'فایل JSON تاریخچه دانلود شد.');
+  const handleExportHtml = () => runExport(downloadInboxHtml, 'کتابچه یادگاری HTML دانلود شد!');
 
   const handleDeleteAllRead = async () => {
     setBusyAction(true);
     try {
       const res = await apiClient.deleteAllRead();
-      setConfirmClearReadOpen(false);
+      setConfirmKind(null);
       setFeedback(FA_MESSAGES.deleteAllReadDone(res.deletedCount));
       await fetchPage({ filter, q: search.trim() || undefined, tag: activeTag });
     } finally {
@@ -390,6 +396,8 @@ export function InboxPage({
   return (
     <div className="stack">
       <InboxFeedView
+        mode={mode}
+        onOpenAllMessages={onOpenAllMessages}
         strings={strings}
         total={total}
         unread={unread}
@@ -408,7 +416,9 @@ export function InboxPage({
         feedback={selected ? null : feedback}
         nextCursor={nextCursor}
         busyAction={busyAction}
-        setConfirmClearReadOpen={setConfirmClearReadOpen}
+        setConfirmClearReadOpen={(open) => {
+          setConfirmKind(open ? 'clearRead' : null);
+        }}
         senderTitle={senderTitle}
         SMART_FOLDERS={SMART_FOLDERS}
         onExportHtml={handleExportHtml}
@@ -442,10 +452,13 @@ export function InboxPage({
           if (!m) {
             setError(null);
             setFeedback(null);
+            setSheetNotice(null);
           }
         }}
-        error={error}
-        feedback={feedback}
+        notice={sheetNotice}
+        onDismissNotice={() => {
+          setSheetNotice(null);
+        }}
         setItems={setItems}
         senderTitle={senderTitle}
         anonymizeVoice={anonymizeVoice}
@@ -456,14 +469,9 @@ export function InboxPage({
         replyText={replyText}
         setReplyText={setReplyText}
         busyAction={busyAction}
-        setFeedback={setFeedback}
-        setConfirmDeleteOpen={setConfirmDeleteOpen}
-        onSaveNote={async (aliasId, note) => {
-          await apiClient.saveAliasNote(aliasId, note);
-          setItems((prev) =>
-            prev.map((m) => (m.aliasId === aliasId ? { ...m, aliasNote: note } : m)),
-          );
-          setSelected((prev) => (prev?.aliasId === aliasId ? { ...prev, aliasNote: note } : prev));
+        setFeedback={notifySuccess}
+        setConfirmDeleteOpen={(open) => {
+          setConfirmKind(open ? 'delete' : null);
         }}
         onReact={handleReact}
         onSetTag={handleSetTag}
@@ -476,8 +484,14 @@ export function InboxPage({
         onOpenStory={() => {
           setStoryOpen(true);
         }}
-        onBlock={handleBlock}
-        onReport={handleReport}
+        onBlock={() => {
+          setConfirmKind('block');
+          return Promise.resolve();
+        }}
+        onReport={() => {
+          setConfirmKind('report');
+          return Promise.resolve();
+        }}
       />
 
       {selected && storyOpen ? (
@@ -487,35 +501,22 @@ export function InboxPage({
             onOpenChange={setStoryOpen}
             isPro={isProUser}
             messageText={selected.text ?? `[${FA_MESSAGES.mediaLabels[selected.mediaType]}]`}
-            replyText={
-              [...thread].reverse().find((m) => m.direction === 'outgoing')?.text ?? undefined
-            }
+            replyText={getLastOutgoingText(thread)}
           />
         </Suspense>
       ) : null}
 
-      <ConfirmDialog
-        open={confirmDeleteOpen}
-        onOpenChange={setConfirmDeleteOpen}
-        title="حذف پیام"
-        description="آیا از حذف این پیام از تاریخچه‌ات مطمئن هستی؟"
-        confirmLabel="بله، حذف شود"
-        loading={busyAction}
-        onConfirm={() => {
-          void handleDelete();
+      <InboxConfirmDialogs
+        active={confirmKind}
+        onClose={() => {
+          setConfirmKind(null);
         }}
-      />
-
-      <ConfirmDialog
-        open={confirmClearReadOpen}
-        onOpenChange={setConfirmClearReadOpen}
-        title="پاک‌سازی پیام‌های خوانده‌شده"
-        description="همه پیام‌هایی که قبلاً خوانده‌ای از تاریخچه پاک می‌شوند."
-        confirmLabel="پاک‌سازی همه"
-        loading={busyAction}
-        onConfirm={() => {
-          void handleDeleteAllRead();
-        }}
+        isSelectedBlocked={Boolean(selected?.isBlocked)}
+        busyAction={busyAction}
+        onDelete={handleDelete}
+        onBlock={handleBlock}
+        onReport={handleReport}
+        onDeleteAllRead={handleDeleteAllRead}
       />
     </div>
   );

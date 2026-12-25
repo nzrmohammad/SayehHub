@@ -218,18 +218,19 @@ export function LinksPage() {
                         setEditLinkId(link.id);
                       }}
                     >
-                      تنظیمات لینک
+                      تنظیمات
                     </Button>
-                    <Button
-                      size="sm"
-                      destructive
-                      icon={<Trash2 size={14} />}
+                    <button
+                      type="button"
+                      className="link-delete-btn"
+                      aria-label="حذف لینک"
+                      title="حذف لینک"
                       onClick={() => {
                         setDeleteTargetId(link.id);
                       }}
                     >
-                      حذف
-                    </Button>
+                      <Trash2 size={15} />
+                    </button>
                   </div>
                 </GlassCard>
               );
