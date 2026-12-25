@@ -1,0 +1,220 @@
+import { UI_STRINGS } from '@sayeh/shared';
+import { Button, TabBar } from 'glisse';
+import { Crown, Inbox, Link2, Megaphone, Settings, Store, Wallet } from 'lucide-react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
+import { apiClient, isPreviewMode } from './api/client';
+import { hasAppPin, LockScreen } from './components/LockScreen';
+import { EmptyState, GlassCard, LoadingState } from './components/UiPrimitives';
+import { useTelegramWebApp } from './hooks/useTelegramWebApp';
+import { applyDesignTokens } from './styles/apply-tokens';
+import type { SponsorCheckStatus, UserSettings, UserSummary } from './types';
+
+// Code-split each tab so initial mobile load stays fast and light.
+const InboxPage = lazy(() =>
+  import('./pages/user/InboxPage').then((m) => ({ default: m.InboxPage })),
+);
+const LinksPage = lazy(() =>
+  import('./pages/user/LinksPage').then((m) => ({ default: m.LinksPage })),
+);
+const StorePage = lazy(() =>
+  import('./pages/user/StorePage').then((m) => ({ default: m.StorePage })),
+);
+const WalletPage = lazy(() =>
+  import('./pages/user/WalletPage').then((m) => ({ default: m.WalletPage })),
+);
+const SettingsPage = lazy(() =>
+  import('./pages/user/SettingsPage').then((m) => ({ default: m.SettingsPage })),
+);
+
+type UserTab = 'inbox' | 'links' | 'store' | 'wallet' | 'settings';
+
+export function App() {
+  const { initData, tgUser, ready, haptic } = useTelegramWebApp();
+  const [tab, setTab] = useState<UserTab>('inbox');
+  const [user, setUser] = useState<UserSummary | null>(null);
+  const [settings, setSettings] = useState<UserSettings | null>(null);
+  const [sponsor, setSponsor] = useState<SponsorCheckStatus | null>(null);
+  const [hasTenantBot, setHasTenantBot] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [authError, setAuthError] = useState(false);
+  const [deleted, setDeleted] = useState(false);
+  const [locked, setLocked] = useState(() => hasAppPin());
+  const preview = isPreviewMode();
+
+  const lang = settings?.language ?? 'fa';
+  const strings = UI_STRINGS[lang];
+
+  useEffect(() => {
+    document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+    document.documentElement.lang = lang;
+  }, [lang]);
+
+  useEffect(() => {
+    if (!ready) return;
+    if (!initData && !isPreviewMode()) {
+      setLoading(false);
+      setAuthError(true);
+      return;
+    }
+
+    Promise.all([apiClient.getMe(), apiClient.getSponsorStatus(), apiClient.listMyTenants()])
+      .then(([res, sp, tn]) => {
+        setUser(res.user);
+        setSettings(res.settings);
+        setSponsor(sp);
+        setHasTenantBot(tn.bots.length > 0);
+        applyDesignTokens(res.settings.accentTheme);
+        setAuthError(false);
+      })
+      .catch(() => {
+        setAuthError(true);
+      })
+      .finally(() => {
+        setLoading(false);
+      });
+  }, [ready, initData]);
+
+  const handleCountsChange = useCallback((total: number, unread: number) => {
+    setUser((prev) => (prev ? { ...prev, receivedCount: total, unreadCount: unread } : prev));
+  }, []);
+
+  const handleSettingsChange = useCallback((next: UserSettings) => {
+    setSettings(next);
+    applyDesignTokens(next.accentTheme);
+  }, []);
+
+  // Standardized max-5-tab bottom bar (Polls live inside Links -> SegmentedControl)
+  const navItems = [
+    { value: 'settings', label: strings.tabSettings, icon: <Settings size={17} /> },
+    ...(hasTenantBot
+      ? [
+          {
+            value: 'wallet',
+            label: lang === 'en' ? 'Wallet' : 'کیف پول',
+            icon: <Wallet size={17} />,
+          },
+        ]
+      : []),
+    { value: 'store', label: strings.tabStore, icon: <Store size={17} /> },
+    { value: 'links', label: strings.tabLinks, icon: <Link2 size={17} /> },
+    { value: 'inbox', label: strings.tabInbox, icon: <Inbox size={17} /> },
+  ];
+
+  if (locked) {
+    return (
+      <LockScreen
+        onUnlock={() => {
+          setLocked(false);
+        }}
+      />
+    );
+  }
+
+  return (
+    <div className="app-shell">
+      <div className="ambient-backdrop" data-glisse-backdrop />
+      <main className="app-content">
+        <header className="top-header">
+          <div>
+            <h1 className="brand-title">{strings.brand}</h1>
+            <p className="brand-subtitle">{strings.subtitleUser}</p>
+          </div>
+          <span className="badge-accent">
+            {preview ? strings.previewBadge : strings.onlineBadge}
+          </span>
+        </header>
+
+        {deleted ? (
+          <EmptyState
+            title={strings.accountDeletedTitle}
+            subtitle={strings.accountDeletedSubtitle}
+          />
+        ) : loading ? (
+          <LoadingState />
+        ) : authError || !user || !settings ? (
+          <EmptyState
+            title={strings.openInTelegramTitle}
+            subtitle={strings.openInTelegramSubtitle}
+          />
+        ) : (
+          <Suspense fallback={<LoadingState />}>
+            {sponsor?.required && tab !== 'store' ? (
+              <GlassCard className="stack sponsor-banner">
+                <strong className="row" style={{ fontSize: 13, gap: 6 }}>
+                  <Megaphone size={14} className="text-accent" />
+                  <span>عضویت در کانال اسپانسر</span>
+                </strong>
+                <div className="chip-scroll">
+                  {sponsor.missingChannels.map((ch) => (
+                    <a
+                      key={ch.id}
+                      href={ch.inviteUrl ?? `https://t.me/${ch.username}`}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="preset-chip"
+                      style={{ textDecoration: 'none' }}
+                    >
+                      {ch.title}
+                    </a>
+                  ))}
+                </div>
+                <Button
+                  size="sm"
+                  variant="glass"
+                  icon={<Crown size={13} />}
+                  onClick={() => {
+                    setTab('store');
+                  }}
+                >
+                  حذف عضویت اجباری با Sayeh Pro
+                </Button>
+              </GlassCard>
+            ) : null}
+            {tab === 'inbox' ? (
+              <InboxPage
+                onCountsChange={handleCountsChange}
+                channelUsername={settings.channelUsername}
+                anonymizeVoice={settings.anonymizeVoice}
+                lang={lang}
+              />
+            ) : null}
+            {tab === 'links' ? <LinksPage /> : null}
+            {tab === 'store' ? <StorePage /> : null}
+            {tab === 'wallet' && hasTenantBot ? <WalletPage /> : null}
+            {tab === 'settings' ? (
+              <SettingsPage
+                acceptsMessages={user.acceptsMessages}
+                linkCode={user.linkCode}
+                displayName={tgUser?.first_name ?? 'کاربر سایه'}
+                username={tgUser?.username ?? null}
+                photoUrl={tgUser?.photo_url ?? null}
+                settings={settings}
+                onAcceptsChange={(val) => {
+                  setUser((prev) => (prev ? { ...prev, acceptsMessages: val } : prev));
+                }}
+                onSettingsChange={handleSettingsChange}
+                onAccountDeleted={() => {
+                  setDeleted(true);
+                  setUser(null);
+                }}
+              />
+            ) : null}
+          </Suspense>
+        )}
+      </main>
+
+      {!authError && user && !deleted ? (
+        <div className="bottom-nav" dir="ltr">
+          <TabBar
+            value={tab}
+            onValueChange={(value) => {
+              haptic();
+              setTab(value as UserTab);
+            }}
+            items={navItems}
+          />
+        </div>
+      ) : null}
+    </div>
+  );
+}

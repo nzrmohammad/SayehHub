@@ -1,0 +1,41 @@
+/*!
+ * Dastkhat v1.220 - Persian/Latin UI typeface by Dastyar (https://dastyar.io)
+ * SIL Open Font License 1.1, see OFL.txt. Based on Vazirmatn by Saber Rastikerdar.
+ * Trimmed to variable builds (Dastkhat, Dastkhat FaNum, Dastkhat Mono) for minimal bundle size.
+ */
+
+@font-face {
+  font-family: 'Dastkhat';
+  src:
+    url('fonts/Dastkhat-Variable.woff2?v=1.220') format('woff2-variations'),
+    url('fonts/Dastkhat-Variable.woff2?v=1.220') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Dastkhat FaNum';
+  src:
+    url('fonts/DastkhatFaNum-Variable.woff2?v=1.220') format('woff2-variations'),
+    url('fonts/DastkhatFaNum-Variable.woff2?v=1.220') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: 'Dastkhat Mono';
+  src:
+    url('fonts/DastkhatMono-Variable.woff2?v=1.220') format('woff2-variations'),
+    url('fonts/DastkhatMono-Variable.woff2?v=1.220') format('woff2');
+  font-weight: 100 900;
+  font-style: normal;
+  font-display: swap;
+}
+
+:root {
+  --font-dastkhat: 'Dastkhat', Tahoma, sans-serif;
+  --font-dastkhat-fanum: 'Dastkhat FaNum', Tahoma, sans-serif;
+  --font-dastkhat-mono: 'Dastkhat Mono', ui-monospace, Menlo, Consolas, monospace;
+}

@@ -1,0 +1,40 @@
+# SayehHub — Low-RAM systemd service unit for Ubuntu VPS (bare-metal + Nginx)
+# 1. Copy to: /etc/systemd/system/sayehhub.service
+# 2. Update User/WorkingDirectory/ExecStart paths if different
+# 3. Enable & start:
+#      sudo systemctl daemon-reload
+#      sudo systemctl enable --now sayehhub
+# 4. Logs: sudo journalctl -u sayehhub -f
+
+[Unit]
+Description=SayehHub Telegram Bot & Fastify API
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+WorkingDirectory=/opt/SayehHub
+EnvironmentFile=/opt/SayehHub/.env
+Environment=NODE_ENV=production
+Environment=NODE_OPTIONS=--max-old-space-size=256
+ExecStart=/usr/bin/node /opt/SayehHub/apps/bot/dist/index.js
+
+# Restart cleanly on crash
+Restart=on-failure
+RestartSec=5
+TimeoutStopSec=15
+
+# Memory ceiling tuned for 512MB-1GB VPS
+MemoryHigh=256M
+MemoryMax=320M
+
+# Security hardening
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+
+[Install]
+WantedBy=multi-user.target

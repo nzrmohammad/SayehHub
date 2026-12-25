@@ -1,0 +1,60 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+.turbo/
+*.tsbuildinfo
+
+# Environment & secrets (never commit real secrets)
+.env
+.env.*
+!.env.example
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Testing & coverage
+coverage/
+.vitest/
+
+# Local databases & backups
+*.sqlite
+*.sqlite3
+*.db
+*.sql.gz
+*.dump
+backups/
+
+# Docker local volumes
+.docker/
+
+# Prisma generated artifacts (if output is customized)
+# packages/db/src/generated/
+
+# IDE & editors
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+*.swp
+*.swo
+
+# OS files
+.DS_Store
+Thumbs.db
+Desktop.ini
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Internal markdown documentation (keep README.md for GitHub)
+*.md
+!README.md

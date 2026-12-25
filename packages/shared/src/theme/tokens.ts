@@ -1,0 +1,177 @@
+/**
+ * Single source of truth for SayehHub (سایه) visual tokens.
+ * Mirrored in docs/DESIGN_SYSTEM.md. Never hardcode colors or fonts elsewhere.
+ */
+export const designTokens = {
+  colors: {
+    bg: {
+      base: '#0B0D12',
+      surface: 'rgba(20, 24, 36, 0.72)',
+      surfaceSolid: '#141824',
+      elevated: 'rgba(29, 35, 51, 0.82)',
+    },
+    border: {
+      subtle: 'rgba(163, 174, 194, 0.16)',
+      glass: 'rgba(255, 255, 255, 0.12)',
+    },
+    text: {
+      primary: '#F3F5F9',
+      secondary: '#A3AEC2',
+      muted: '#6E7A91',
+    },
+    brand: {
+      primary: '#7C6CFF',
+      primaryHover: '#9184FF',
+      accent: '#2DD4BF',
+      glowA: 'rgba(124, 108, 255, 0.32)',
+      glowB: 'rgba(45, 212, 191, 0.22)',
+    },
+    status: {
+      success: '#22C55E',
+      warning: '#F59E0B',
+      danger: '#EF4444',
+    },
+  },
+  accentThemes: {
+    violet: {
+      id: 'violet',
+      label: 'بنفش سایه',
+      primary: '#7C6CFF',
+      primaryHover: '#9184FF',
+      accent: '#2DD4BF',
+      glowA: 'rgba(124, 108, 255, 0.34)',
+      glowB: 'rgba(45, 212, 191, 0.22)',
+    },
+    teal: {
+      id: 'teal',
+      label: 'فیروزه‌ای شب',
+      primary: '#14B8A6',
+      primaryHover: '#2DD4BF',
+      accent: '#38BDF8',
+      glowA: 'rgba(20, 184, 166, 0.32)',
+      glowB: 'rgba(56, 189, 248, 0.22)',
+    },
+    rose: {
+      id: 'rose',
+      label: 'رز نئون',
+      primary: '#F43F5E',
+      primaryHover: '#FB7185',
+      accent: '#A78BFA',
+      glowA: 'rgba(244, 63, 94, 0.30)',
+      glowB: 'rgba(167, 139, 250, 0.22)',
+    },
+    amber: {
+      id: 'amber',
+      label: 'کهربایی',
+      primary: '#F59E0B',
+      primaryHover: '#FBBF24',
+      accent: '#2DD4BF',
+      glowA: 'rgba(245, 158, 11, 0.28)',
+      glowB: 'rgba(45, 212, 191, 0.18)',
+      isPro: false,
+    },
+    emerald: {
+      id: 'emerald',
+      label: 'زمردی پرو',
+      primary: '#10B981',
+      primaryHover: '#34D399',
+      accent: '#FDE047',
+      glowA: 'rgba(16, 185, 129, 0.32)',
+      glowB: 'rgba(253, 224, 71, 0.18)',
+      isPro: true,
+    },
+    midnightGold: {
+      id: 'midnightGold',
+      label: 'طلای شب پرو',
+      primary: '#EAB308',
+      primaryHover: '#FACC15',
+      accent: '#818CF8',
+      glowA: 'rgba(234, 179, 8, 0.30)',
+      glowB: 'rgba(129, 140, 248, 0.24)',
+      isPro: true,
+    },
+  },
+  storyTemplates: {
+    obsidian: {
+      id: 'obsidian',
+      label: 'سایه تاریک',
+      bgStart: '#0B0D12',
+      bgEnd: '#191D2E',
+      glowA: 'rgba(124, 108, 255, 0.42)',
+      glowB: 'rgba(45, 212, 191, 0.28)',
+      cardBg: 'rgba(20, 24, 36, 0.72)',
+      textColor: '#F3F5F9',
+    },
+    aurora: {
+      id: 'aurora',
+      label: 'شفق قطبی',
+      bgStart: '#07131A',
+      bgEnd: '#0F2A36',
+      glowA: 'rgba(45, 212, 191, 0.42)',
+      glowB: 'rgba(56, 189, 248, 0.34)',
+      cardBg: 'rgba(12, 26, 36, 0.74)',
+      textColor: '#F0FDFA',
+    },
+    sunset: {
+      id: 'sunset',
+      label: 'غروب نئون',
+      bgStart: '#180B1A',
+      bgEnd: '#2B1124',
+      glowA: 'rgba(244, 63, 94, 0.42)',
+      glowB: 'rgba(245, 158, 11, 0.30)',
+      cardBg: 'rgba(28, 14, 28, 0.74)',
+      textColor: '#FFF1F2',
+    },
+    midnight: {
+      id: 'midnight',
+      label: 'آبی نیمه‌شب',
+      bgStart: '#070B18',
+      bgEnd: '#122042',
+      glowA: 'rgba(99, 102, 241, 0.44)',
+      glowB: 'rgba(14, 165, 233, 0.26)',
+      cardBg: 'rgba(15, 23, 42, 0.76)',
+      textColor: '#EFF6FF',
+    },
+  },
+  typography: {
+    fontFamily: "var(--font-dastkhat), 'Dastkhat', 'Vazirmatn', system-ui, sans-serif",
+    fontCssPath: '/Webfonts/dastkhat.css',
+    sizes: {
+      xs: 12,
+      sm: 14,
+      md: 16,
+      lg: 18,
+      xl: 22,
+      '2xl': 28,
+    },
+  },
+  spacing: {
+    1: 4,
+    2: 8,
+    3: 12,
+    4: 16,
+    5: 20,
+    6: 24,
+    8: 32,
+  },
+  radii: {
+    sm: 8,
+    md: 12,
+    lg: 16,
+    xl: 24,
+    pill: 9999,
+  },
+  storyCard: {
+    width: 1080,
+    height: 1920,
+    safeArea: {
+      top: 220,
+      bottom: 260,
+      horizontal: 72,
+    },
+  },
+} as const;
+
+export type DesignTokens = typeof designTokens;
+export type AccentThemeId = keyof typeof designTokens.accentThemes;
+export type StoryTemplateId = keyof typeof designTokens.storyTemplates;

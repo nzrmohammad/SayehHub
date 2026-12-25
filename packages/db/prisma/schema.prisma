@@ -1,0 +1,639 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum MessageMediaType {
+  TEXT
+  PHOTO
+  VOICE
+  VIDEO
+  STICKER
+  AUDIO
+  DOCUMENT
+}
+
+enum IdentityMode {
+  ANONYMOUS
+  REVEAL_REQUESTED
+  REVEALED
+}
+
+enum ReportStatus {
+  OPEN
+  REVIEWED
+  ACTION_TAKEN
+  DISMISSED
+}
+
+model User {
+  id               String   @id @default(cuid())
+  telegramId       BigInt   @unique
+  username         String?
+  firstName        String?
+  acceptsMessages  Boolean  @default(true)
+  isActive         Boolean  @default(true)
+  isBanned         Boolean  @default(false)
+
+  // Atomic counter for collision-free recipient-scoped alias numbering (ناشناس #N)
+  lastAliasNumber  Int      @default(0)
+  // Denormalized counters to avoid full-table COUNT(*) scans at scale
+  receivedCount    Int      @default(0)
+  unreadCount      Int      @default(0)
+  // Referral & monetization counters
+  bonusLinkSlots   Int       @default(0)
+  isPro            Boolean   @default(false)
+  proUntil         DateTime?
+
+  createdAt        DateTime @default(now())
+  updatedAt        DateTime @updatedAt
+
+  settings         UserSettings?
+  shareLinks       ShareLink[]
+  sentAliases      AnonymousAlias[]    @relation("AliasSender")
+  receivedAliases  AnonymousAlias[]    @relation("AliasRecipient")
+  sentMessages     Message[]           @relation("MessageSender")
+  receivedMessages Message[]           @relation("MessageRecipient")
+  blocksCreated    Block[]             @relation("Blocker")
+  blocksReceived   Block[]             @relation("Blocked")
+  blockedWords     BlockedWord[]
+  reportsCreated   Report[]            @relation("Reporter")
+  revealRequests   RevealRequest[]     @relation("RevealRequester")
+  referralsSent    Referral[]          @relation("Referrer")
+  referredBy       Referral?           @relation("Referred")
+  payments         Payment[]
+  creditEntries    CreditTransaction[]
+  quickReplies     QuickReply[]
+  polls            Poll[]
+  pollVotes        PollVote[]
+  scheduledPosts   ScheduledPost[]
+  promoRedemptions PromoRedemption[]
+  supportTickets   SupportTicket[]
+  tenantBots       TenantBot[]
+  paymentOrders    PaymentOrder[]
+
+  @@index([isActive, isBanned])
+}
+
+/**
+ * Decouples public share links from User so users can own multiple or custom links
+ * (e.g. friends, Instagram bio, Telegram channel) with per-link click stats.
+ */
+model ShareLink {
+  id          String    @id @default(cuid())
+  userId      String
+  code        String    @unique
+  label       String?
+  prompt      String    @default("هرچی تو دلته بی‌نام برام بنویس...")
+  isDefault   Boolean   @default(false)
+  isActive    Boolean   @default(true)
+  clickCount      Int       @default(0)
+  expiresAt       DateTime?
+  maxMessages     Int?
+  raidPausedUntil DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages    Message[]
+
+  @@index([userId, isActive, isDefault])
+}
+
+/**
+ * Gives each sender a stable, recipient-scoped anonymous number (e.g. ناشناس #۱۴)
+ * so recipients can recognize repeat senders and block them without seeing real identity.
+ */
+model AnonymousAlias {
+  id          String    @id @default(cuid())
+  recipientId String
+  senderId    String
+  aliasNumber Int
+  privateNote String?
+  createdAt   DateTime  @default(now())
+
+  recipient   User      @relation("AliasRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender      User      @relation("AliasSender", fields: [senderId], references: [id], onDelete: Cascade)
+  messages    Message[]
+
+  @@unique([recipientId, senderId])
+  @@unique([recipientId, aliasNumber])
+  @@index([recipientId, createdAt])
+}
+
+model Message {
+  id             String           @id @default(cuid())
+  recipientId    String
+  senderId       String
+  aliasId        String
+  shareLinkId    String?
+  replyToId      String?
+  mediaType      MessageMediaType @default(TEXT)
+  text           String?
+  telegramFileId String?
+  identityMode   IdentityMode     @default(ANONYMOUS)
+  reaction       String?
+  tag            String?
+  isPinned        Boolean          @default(false)
+  isRead          Boolean          @default(false)
+  isStarred       Boolean          @default(false)
+  isApproved      Boolean          @default(true)
+  isHighlighted   Boolean          @default(false)
+  isFlaggedSpam   Boolean          @default(false)
+  tipStars        Int              @default(0)
+  clueTag         String?
+  deliverAt       DateTime?
+  normalizedHash  String?
+  createdAt       DateTime         @default(now())
+  deletedAt       DateTime?
+
+  recipient      User             @relation("MessageRecipient", fields: [recipientId], references: [id], onDelete: Cascade)
+  sender         User             @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  alias          AnonymousAlias   @relation(fields: [aliasId], references: [id], onDelete: Cascade)
+  shareLink      ShareLink?       @relation(fields: [shareLinkId], references: [id], onDelete: SetNull)
+  replyTo        Message?         @relation("MessageReplies", fields: [replyToId], references: [id], onDelete: SetNull)
+  replies        Message[]        @relation("MessageReplies")
+  reports        Report[]
+  revealRequests RevealRequest[]
+
+  // Composite indexes tuned for cursor pagination without OFFSET
+  @@index([recipientId, deletedAt, isPinned(sort: Desc), isHighlighted(sort: Desc), createdAt(sort: Desc), id(sort: Desc)])
+  @@index([recipientId, isApproved, deletedAt, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([senderId, normalizedHash, createdAt(sort: Desc)])
+  @@index([shareLinkId, createdAt(sort: Desc)])
+  @@index([recipientId, deletedAt, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([recipientId, isRead, deletedAt, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([recipientId, isStarred, deletedAt, createdAt(sort: Desc), id(sort: Desc)])
+  @@index([senderId, createdAt(sort: Desc)])
+  @@index([aliasId, createdAt(sort: Desc)])
+}
+
+model Block {
+  id        String   @id @default(cuid())
+  blockerId String
+  blockedId String
+  createdAt DateTime @default(now())
+
+  blocker   User     @relation("Blocker", fields: [blockerId], references: [id], onDelete: Cascade)
+  blocked   User     @relation("Blocked", fields: [blockedId], references: [id], onDelete: Cascade)
+
+  @@unique([blockerId, blockedId])
+  @@index([blockedId])
+}
+
+/**
+ * Per-user filtered words checked before accepting incoming anonymous text.
+ */
+model BlockedWord {
+  id        String   @id @default(cuid())
+  userId    String
+  word      String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([userId, word])
+  @@index([userId])
+}
+
+model Report {
+  id         String       @id @default(cuid())
+  reporterId String
+  messageId  String
+  reason     String?
+  status     ReportStatus @default(OPEN)
+  createdAt  DateTime     @default(now())
+  reviewedAt DateTime?
+
+  reporter   User         @relation("Reporter", fields: [reporterId], references: [id], onDelete: Cascade)
+  message    Message      @relation(fields: [messageId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  action     String
+  targetType String
+  targetId   String
+  metadata   Json?
+  createdAt  DateTime @default(now())
+
+  @@index([targetType, targetId])
+  @@index([createdAt(sort: Desc)])
+}
+
+/**
+ * Daily aggregate roll-ups for fast admin dashboard analytics without heavy scans.
+ */
+model DailyStats {
+  date          DateTime @id @db.Date
+  newUsers      Int      @default(0)
+  messagesSent  Int      @default(0)
+  reportsOpened Int      @default(0)
+  updatedAt     DateTime @updatedAt
+}
+
+enum RevealRequestStatus {
+  PENDING
+  APPROVED
+  DECLINED
+}
+
+enum BroadcastStatus {
+  RUNNING
+  PAUSED
+  CANCELLED
+  COMPLETED
+  FAILED
+}
+
+enum ScheduledPostStatus {
+  PENDING
+  PUBLISHED
+  FAILED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  PAID
+  FAILED
+  REFUNDED
+}
+
+model UserSettings {
+  userId        String   @id
+  allowPhoto    Boolean  @default(true)
+  allowVoice    Boolean  @default(true)
+  allowVideo    Boolean  @default(true)
+  allowSticker  Boolean  @default(true)
+  allowAudio    Boolean  @default(true)
+  allowDocument Boolean  @default(true)
+  blockLinks      Boolean  @default(false)
+  accentTheme     String   @default("violet")
+  language        String   @default("fa")
+  channelUsername String?
+  quietStartHour  Int?
+  quietEndHour    Int?
+  gateNewSenders   Boolean  @default(false)
+  raidProtection   Boolean  @default(true)
+  anonymizeVoice   Boolean  @default(false)
+  autoReplyEnabled Boolean  @default(false)
+  autoReplyText    String?
+  updatedAt        DateTime @updatedAt
+
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+/**
+ * Consent-based identity reveal requests. Identity is NEVER exposed unless status is APPROVED.
+ */
+model RevealRequest {
+  id          String              @id @default(cuid())
+  messageId   String
+  requesterId String
+  status      RevealRequestStatus @default(PENDING)
+  createdAt   DateTime            @default(now())
+  respondedAt DateTime?
+
+  message     Message             @relation(fields: [messageId], references: [id], onDelete: Cascade)
+  requester   User                @relation("RevealRequester", fields: [requesterId], references: [id], onDelete: Cascade)
+
+  @@unique([messageId, requesterId])
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model Referral {
+  id         String   @id @default(cuid())
+  referrerId String
+  referredId String   @unique
+  createdAt  DateTime @default(now())
+
+  referrer   User     @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred   User     @relation("Referred", fields: [referredId], references: [id], onDelete: Cascade)
+
+  @@index([referrerId])
+}
+
+model Broadcast {
+  id              String          @id @default(cuid())
+  adminTelegramId BigInt
+  text            String
+  segment         String          @default("all")
+  status          BroadcastStatus @default(RUNNING)
+  totalCount      Int             @default(0)
+  sentCount       Int             @default(0)
+  failedCount     Int             @default(0)
+  lastCursor      String?
+  createdAt       DateTime        @default(now())
+  completedAt     DateTime?
+
+  @@index([status, createdAt(sort: Desc)])
+}
+
+model ScheduledPost {
+  id          String              @id @default(cuid())
+  userId      String
+  messageId   String?
+  channel     String
+  text        String
+  publishAt   DateTime
+  status      ScheduledPostStatus @default(PENDING)
+  error       String?
+  createdAt   DateTime            @default(now())
+  publishedAt DateTime?
+
+  user        User                @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, publishAt])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model AppConfig {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+}
+
+model Payment {
+  id             String        @id @default(cuid())
+  userId         String
+  provider       String
+  amount         Int
+  currency       String        @default("XTR")
+  purpose        String
+  status         PaymentStatus @default(PENDING)
+  externalRef    String        @unique
+  idempotencyKey String        @unique
+  createdAt      DateTime      @default(now())
+  paidAt         DateTime?
+
+  user           User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+/**
+ * Append-only credit ledger for Telegram Stars / bonus points.
+ */
+model CreditTransaction {
+  id          String   @id @default(cuid())
+  userId      String
+  delta       Int
+  reason      String
+  referenceId String?
+  createdAt   DateTime @default(now())
+
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model QuickReply {
+  id        String   @id @default(cuid())
+  userId    String
+  text      String
+  createdAt DateTime @default(now())
+
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Poll {
+  id        String       @id @default(cuid())
+  userId    String
+  code      String       @unique
+  question  String
+  isActive  Boolean      @default(true)
+  createdAt DateTime     @default(now())
+
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  options   PollOption[]
+  votes     PollVote[]
+
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+model PollOption {
+  id        String     @id @default(cuid())
+  pollId    String
+  label     String
+  voteCount Int        @default(0)
+
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  votes     PollVote[]
+
+  @@index([pollId])
+}
+
+model PollVote {
+  id        String     @id @default(cuid())
+  pollId    String
+  optionId  String
+  voterId   String
+  createdAt DateTime   @default(now())
+
+  poll      Poll       @relation(fields: [pollId], references: [id], onDelete: Cascade)
+  option    PollOption @relation(fields: [optionId], references: [id], onDelete: Cascade)
+  voter     User       @relation(fields: [voterId], references: [id], onDelete: Cascade)
+
+  @@unique([pollId, voterId])
+  @@index([optionId])
+}
+
+/**
+ * Sponsor channels for optional forced-join gating.
+ * Users with active Sayeh Pro automatically bypass membership checks.
+ */
+model SponsorChannel {
+  id          String    @id @default(cuid())
+  username    String    @unique
+  title       String
+  inviteUrl   String?
+  isActive    Boolean   @default(true)
+  orderIndex  Int       @default(0)
+  maxJoins    Int?
+  joinedCount Int       @default(0)
+  expiresAt   DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@index([isActive, orderIndex])
+}
+
+enum PromoRewardType {
+  CREDITS
+  PRO_DAYS
+  EXTRA_LINKS
+}
+
+model PromoCode {
+  id          String            @id @default(cuid())
+  code        String            @unique
+  rewardType  PromoRewardType
+  rewardValue Int
+  maxUses     Int?
+  usedCount   Int               @default(0)
+  isActive    Boolean           @default(true)
+  expiresAt   DateTime?
+  createdAt   DateTime          @default(now())
+
+  redemptions PromoRedemption[]
+
+  @@index([isActive, expiresAt])
+}
+
+model PromoRedemption {
+  id          String    @id @default(cuid())
+  promoCodeId String
+  userId      String
+  createdAt   DateTime  @default(now())
+
+  promoCode   PromoCode @relation(fields: [promoCodeId], references: [id], onDelete: Cascade)
+  user        User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@unique([promoCodeId, userId])
+  @@index([userId])
+}
+
+enum TicketStatus {
+  OPEN
+  ANSWERED
+  CLOSED
+}
+
+model SupportTicket {
+  id        String       @id @default(cuid())
+  userId    String
+  subject   String
+  message   String
+  reply     String?
+  status    TicketStatus @default(OPEN)
+  createdAt DateTime     @default(now())
+  updatedAt DateTime     @updatedAt
+
+  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([userId, createdAt(sort: Desc)])
+}
+
+enum TenantBotStatus {
+  PENDING_APPROVAL
+  ACTIVE
+  REJECTED
+  SUSPENDED
+}
+
+enum TenantBotPlan {
+  FREE
+  PRO
+  ENTERPRISE
+}
+
+/**
+ * Multi-tenant white-label bots connected via user-supplied @BotFather tokens.
+ * Tokens are strictly AES-256-GCM encrypted at rest and require explicit master admin approval.
+ */
+model TenantBot {
+  id                String          @id @default(cuid())
+  ownerId           String
+  botTelegramId     BigInt?         @unique
+  username          String?
+  displayName       String
+  encryptedToken    String
+  maskedToken       String
+  webhookSecret     String
+  status            TenantBotStatus @default(PENDING_APPROVAL)
+  plan              TenantBotPlan   @default(FREE)
+  monthlyPriceStars Int             @default(0)
+  subscriptionUntil DateTime?
+  showWatermark     Boolean         @default(true)
+  maxUsers          Int             @default(500)
+  rejectReason      String?
+  approvedAt        DateTime?
+  createdAt         DateTime        @default(now())
+  updatedAt         DateTime        @updatedAt
+
+  owner             User            @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+
+  @@index([status, createdAt(sort: Desc)])
+  @@index([ownerId])
+}
+
+enum PackageCategory {
+  USER_PERK
+  TENANT_PLAN
+  CREDIT_PACK
+}
+
+/**
+ * Admin-managed dynamic packages & pricing (replaces hardcoded catalog values).
+ */
+model StorePackage {
+  id           String          @id @default(cuid())
+  code         String          @unique
+  title        String
+  description  String
+  category     PackageCategory @default(USER_PERK)
+  priceStars   Int             @default(0)
+  priceToman   Int             @default(0)
+  creditReward Int             @default(0)
+  durationDays Int             @default(30)
+  maxUsers     Int             @default(0)
+  bonusLinks   Int             @default(0)
+  badge        String?
+  isActive     Boolean         @default(true)
+  sortOrder    Int             @default(0)
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+
+  @@index([isActive, category, sortOrder])
+}
+
+enum OrderGateway {
+  STARS
+  CARD_TO_CARD
+  TON
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  EXPIRED
+  CANCELLED
+}
+
+/**
+ * Wallet top-up orders supporting unique-amount Card-to-Card SMS auto-verification
+ * and TON on-chain memo verification.
+ */
+model PaymentOrder {
+  id             String       @id @default(cuid())
+  code           String       @unique
+  userId         String
+  gateway        OrderGateway
+  baseToman      Int
+  uniqueToman    Int?
+  creditAmount   Int
+  expectedTon    String?
+  tonAddress     String?
+  memo           String?
+  txHash         String?      @unique
+  status         OrderStatus  @default(PENDING)
+  rawSmsSnippet  String?
+  expiresAt      DateTime
+  paidAt         DateTime?
+  createdAt      DateTime     @default(now())
+
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([status, gateway, uniqueToman])
+  @@index([userId, createdAt(sort: Desc)])
+}
