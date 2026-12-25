@@ -121,7 +121,7 @@ export function registerMessageRoutes(server: FastifyInstance, bot: Bot): void {
         ? `\n\n<b>پاسخ:</b>\n${escapeHtml(parsed.data.replyText)}`
         : '';
     const cleanChannel = settings.channelUsername.replace(/^@/, '');
-    const text = `<b>پیام در سایه:</b>\n${body}${replyLine}\n\n@${env.BOT_USERNAME}`;
+    const text = `<b>پیام در سایه:</b>\n${body}${replyLine}\n\n@${auth.botUsername}`;
 
     try {
       await bot.api.sendMessage(`@${cleanChannel}`, text, { parse_mode: 'HTML' });

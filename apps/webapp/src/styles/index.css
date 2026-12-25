@@ -358,6 +358,15 @@ body,
   max-width: 100%;
 }
 
+.bottom-nav--6 .lg-tab-bar[data-icons] {
+  --lg-tab-width: min(64px, calc((100vw - 32px) / 6));
+  --lg-lens-grow-x: 6px;
+}
+
+.bottom-nav--6 .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
+  font-size: 9.5px;
+}
+
 .bottom-nav .lg-tab-bar > .lg-tab-bar-glass {
   background: #141824 !important;
   border: 1px solid rgba(255, 255, 255, 0.14);

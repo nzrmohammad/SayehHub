@@ -19,8 +19,13 @@ const MAX_CACHED_TENANTS = 25;
 const CACHE_TTL_MS = 15 * 60_000;
 const META_TTL_MS = 30_000;
 
+export interface ActiveTenantCredential {
+  token: string;
+  username: string | null;
+}
+
 const tenantCache = new Map<string, CachedTenantBot>();
-let activeTokensCache: { tokens: string[]; fetchedAt: number } | null = null;
+let activeTokensCache: { entries: ActiveTenantCredential[]; fetchedAt: number } | null = null;
 const ACTIVE_TOKENS_TTL_MS = 60_000;
 
 export function evictTenantBot(tenantId: string): void {
@@ -31,29 +36,29 @@ export function evictTenantBot(tenantId: string): void {
   logger.info({ tenantId }, 'Evicted tenant bot from dispatcher cache');
 }
 
-export async function getActiveTenantBotTokens(): Promise<string[]> {
+export async function getActiveTenantBotTokens(): Promise<ActiveTenantCredential[]> {
   const now = Date.now();
   if (activeTokensCache && now - activeTokensCache.fetchedAt <= ACTIVE_TOKENS_TTL_MS) {
-    return activeTokensCache.tokens;
+    return activeTokensCache.entries;
   }
   const rows = await prisma.tenantBot.findMany({
     where: {
       status: 'ACTIVE',
       OR: [{ subscriptionUntil: null }, { subscriptionUntil: { gt: new Date(now) } }],
     },
-    select: { id: true, encryptedToken: true },
+    select: { id: true, encryptedToken: true, username: true },
     take: 100,
   });
-  const tokens: string[] = [];
+  const entries: ActiveTenantCredential[] = [];
   for (const row of rows) {
     try {
-      tokens.push(decryptSecret(row.encryptedToken));
+      entries.push({ token: decryptSecret(row.encryptedToken), username: row.username });
     } catch {
       logger.warn({ tenantId: row.id }, 'Failed to decrypt tenant bot token for initData check');
     }
   }
-  activeTokensCache = { tokens, fetchedAt: now };
-  return tokens;
+  activeTokensCache = { entries, fetchedAt: now };
+  return entries;
 }
 
 export function getTenantCacheSize(): number {

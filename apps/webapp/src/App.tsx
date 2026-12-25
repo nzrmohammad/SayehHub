@@ -288,7 +288,7 @@ export function App() {
       </main>
 
       {!authError && user && !deleted ? (
-        <div className="bottom-nav" dir="ltr">
+        <div className={`bottom-nav ${navItems.length >= 6 ? 'bottom-nav--6' : ''}`} dir="ltr">
           <TabBar
             value={tab}
             onValueChange={(value) => {

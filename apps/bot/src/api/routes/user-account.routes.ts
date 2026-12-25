@@ -1,7 +1,6 @@
 import { ICEBREAKER_CHALLENGES, PROMPT_PRESETS } from '@sayeh/shared';
 import type { FastifyInstance } from 'fastify';
 import { type Bot } from 'grammy';
-import { env } from '../../config/env.js';
 import { checkSponsorMembership } from '../../services/sponsor.service.js';
 import { logEventToTopic } from '../../services/topic-logger.service.js';
 import { redeemPromoCode } from '../../services/promo.service.js';
@@ -63,7 +62,7 @@ export function registerUserAccountRoutes(server: FastifyInstance, bot: Bot): vo
       user: auth.user,
       settings,
       isAdmin: auth.isAdmin,
-      botUsername: env.BOT_USERNAME,
+      botUsername: auth.botUsername,
     };
   });
 
@@ -323,7 +322,7 @@ export function registerUserAccountRoutes(server: FastifyInstance, bot: Bot): vo
   server.get('/api/polls', async (request, reply) => {
     const auth = await authenticate(request, reply);
     if (!auth) return;
-    return { polls: await listUserPolls(auth.user.id), botUsername: env.BOT_USERNAME };
+    return { polls: await listUserPolls(auth.user.id), botUsername: auth.botUsername };
   });
 
   server.post('/api/polls', async (request, reply) => {
@@ -352,7 +351,7 @@ export function registerUserAccountRoutes(server: FastifyInstance, bot: Bot): vo
     const auth = await authenticate(request, reply);
     if (!auth) return;
     const referral = await getReferralSummary(auth.user.id);
-    return { referral, botUsername: env.BOT_USERNAME };
+    return { referral, botUsername: auth.botUsername };
   });
 
   // ── Messages (Cursor-paginated, privacy-safe DTOs) ──────────────────────

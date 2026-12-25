@@ -16,6 +16,7 @@ import { verifyTelegramInitData } from '../telegram-auth.js';
 export interface AuthenticatedContext {
   telegramId: number;
   isAdmin: boolean;
+  botUsername: string;
   user: UserSummaryDTO;
 }
 
@@ -278,15 +279,17 @@ export async function authenticate(
   const rawInitData = request.headers['x-telegram-init-data'];
   const initData = typeof rawInitData === 'string' ? rawInitData : '';
   let isPrimaryBot = true;
+  let botUsername = env.BOT_USERNAME;
   let verified = verifyTelegramInitData(initData, env.BOT_TOKEN);
 
   if (!verified && initData.trim()) {
-    const tenantTokens = await getActiveTenantBotTokens();
-    for (const token of tenantTokens) {
-      const candidate = verifyTelegramInitData(initData, token);
+    const tenantCreds = await getActiveTenantBotTokens();
+    for (const cred of tenantCreds) {
+      const candidate = verifyTelegramInitData(initData, cred.token);
       if (candidate) {
         verified = candidate;
         isPrimaryBot = false;
+        if (cred.username) botUsername = cred.username;
         break;
       }
     }
@@ -312,6 +315,7 @@ export async function authenticate(
   return {
     telegramId: verified.id,
     isAdmin,
+    botUsername,
     user,
   };
 }

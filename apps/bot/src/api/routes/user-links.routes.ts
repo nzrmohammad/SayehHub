@@ -1,6 +1,5 @@
 import { LIMITS } from '@sayeh/shared';
 import type { FastifyInstance } from 'fastify';
-import { env } from '../../config/env.js';
 import { getShareLinkReport } from '../../services/link-report.service.js';
 import {
   createAdditionalShareLink,
@@ -38,7 +37,7 @@ export function registerUserLinkRoutes(server: FastifyInstance): void {
     ]);
     return {
       links,
-      botUsername: env.BOT_USERNAME,
+      botUsername: auth.botUsername,
       maxLinks: LIMITS.MAX_LINKS_PER_USER + ref.bonusLinkSlots,
     };
   });
