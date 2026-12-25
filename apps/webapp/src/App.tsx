@@ -213,14 +213,12 @@ export function App() {
               <SettingsPage
                 key={user.id}
                 acceptsMessages={user.acceptsMessages}
+                phoneVerified={Boolean(user.phoneVerified)}
                 linkCode={user.linkCode}
                 displayName={tgUser?.first_name ?? 'کاربر سایه'}
                 username={tgUser?.username ?? null}
                 photoUrl={tgUser?.photo_url ?? null}
                 settings={settings}
-                onAcceptsChange={(val) => {
-                  setUser((prev) => (prev ? { ...prev, acceptsMessages: val } : prev));
-                }}
                 onSettingsChange={handleSettingsChange}
                 onAccountDeleted={() => {
                   setDeleted(true);

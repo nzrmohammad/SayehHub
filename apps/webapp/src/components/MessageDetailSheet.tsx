@@ -233,37 +233,6 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
             </span>
           </div>
 
-          <div className="reaction-row" aria-label="واکنش سریع">
-            {QUICK_REACTIONS.map((emoji) => (
-              <button
-                key={emoji}
-                type="button"
-                disabled={busyAction}
-                className={`reaction-pill ${selected.reaction === emoji ? 'reaction-pill--active' : ''}`}
-                onClick={() => {
-                  void handleReact(emoji);
-                }}
-              >
-                {emoji}
-              </button>
-            ))}
-          </div>
-
-          <div className="sheet-option-grid" aria-label="برچسب پیام">
-            {MESSAGE_TAGS.map((tag) => (
-              <button
-                key={tag}
-                type="button"
-                className={`preset-chip ${selected.tag === tag ? 'theme-swatch--active' : ''}`}
-                onClick={() => {
-                  void handleSetTag(tag);
-                }}
-              >
-                #{tag}
-              </button>
-            ))}
-          </div>
-
           {selected.isApproved === false ? (
             <Button
               variant="filled"
@@ -277,42 +246,7 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
             </Button>
           ) : null}
 
-          <div className="sheet-divider" />
-
           <div className="stack" style={{ gap: 8 }}>
-            <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
-              <input
-                type="text"
-                className="field-input"
-                style={{ flex: 1, minWidth: 0, fontSize: 12, padding: '8px 11px' }}
-                placeholder={`یادداشت خصوصی روی ${formatAnonymousAlias(selected.aliasNumber)}...`}
-                value={noteDraft}
-                onChange={(e) => {
-                  setNoteDraft(e.target.value);
-                }}
-              />
-              <Button
-                size="sm"
-                variant="glass"
-                onClick={() => {
-                  void apiClient
-                    .saveAliasNote(selected.aliasId, noteDraft.trim() || null)
-                    .then(() => {
-                      setItems((prev) =>
-                        prev.map((m) =>
-                          m.aliasId === selected.aliasId
-                            ? { ...m, aliasNote: noteDraft.trim() || null }
-                            : m,
-                        ),
-                      );
-                      setFeedback('یادداشت خصوصی ذخیره شد.');
-                    });
-                }}
-              >
-                ذخیره
-              </Button>
-            </div>
-
             {quickReplies.length > 0 ? (
               <div className="inbox-folder-strip" aria-label="پاسخ‌های سریع">
                 {quickReplies.map((qr) => (
@@ -353,6 +287,72 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
               }}
             >
               ارسال پاسخ
+            </Button>
+          </div>
+
+          <div className="sheet-divider" />
+
+          <div className="reaction-row" aria-label="واکنش سریع">
+            {QUICK_REACTIONS.map((emoji) => (
+              <button
+                key={emoji}
+                type="button"
+                disabled={busyAction}
+                className={`reaction-pill ${selected.reaction === emoji ? 'reaction-pill--active' : ''}`}
+                onClick={() => {
+                  void handleReact(emoji);
+                }}
+              >
+                {emoji}
+              </button>
+            ))}
+          </div>
+
+          <div className="sheet-option-grid" aria-label="برچسب پیام">
+            {MESSAGE_TAGS.map((tag) => (
+              <button
+                key={tag}
+                type="button"
+                className={`preset-chip ${selected.tag === tag ? 'theme-swatch--active' : ''}`}
+                onClick={() => {
+                  void handleSetTag(tag);
+                }}
+              >
+                #{tag}
+              </button>
+            ))}
+          </div>
+
+          <div className="row" style={{ gap: 6, flexWrap: 'nowrap' }}>
+            <input
+              type="text"
+              className="field-input"
+              style={{ flex: 1, minWidth: 0, fontSize: 12, padding: '8px 11px' }}
+              placeholder={`یادداشت خصوصی روی ${formatAnonymousAlias(selected.aliasNumber)}...`}
+              value={noteDraft}
+              onChange={(e) => {
+                setNoteDraft(e.target.value);
+              }}
+            />
+            <Button
+              size="sm"
+              variant="glass"
+              onClick={() => {
+                void apiClient
+                  .saveAliasNote(selected.aliasId, noteDraft.trim() || null)
+                  .then(() => {
+                    setItems((prev) =>
+                      prev.map((m) =>
+                        m.aliasId === selected.aliasId
+                          ? { ...m, aliasNote: noteDraft.trim() || null }
+                          : m,
+                      ),
+                    );
+                    setFeedback('یادداشت خصوصی ذخیره شد.');
+                  });
+              }}
+            >
+              ذخیره
             </Button>
           </div>
 

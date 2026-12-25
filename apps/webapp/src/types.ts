@@ -22,6 +22,7 @@ export interface UserSummary {
   acceptsMessages: boolean;
   receivedCount: number;
   unreadCount: number;
+  phoneVerified?: boolean;
 }
 
 export interface UserSettings {
@@ -336,6 +337,26 @@ export interface HistoryPageResponse {
   nextCursor?: string;
   totalReceived: number;
   unreadCount: number;
+}
+
+export interface ShareLinkReport {
+  linkId: string;
+  clickCount: number;
+  messageCount: number;
+  uniqueSenders: number;
+  unreadCount: number;
+  unansweredCount: number;
+  peakHour: number | null;
+  topTag: string | null;
+  topReaction: string | null;
+  dailySeries: { date: string; count: number }[];
+  mediaBreakdown: {
+    text: number;
+    voice: number;
+    photo: number;
+    music: number;
+    other: number;
+  };
 }
 
 export interface ShareLinkItem {

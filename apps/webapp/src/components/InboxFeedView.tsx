@@ -1,5 +1,5 @@
-import { detectMusicLink, FA_MESSAGES, MESSAGE_TAGS, toPersianDigits } from '@sayeh/shared';
-import { Button, SearchField, Sheet } from 'glisse';
+import { detectMusicLink, FA_MESSAGES, toPersianDigits } from '@sayeh/shared';
+import { Button, SearchField } from 'glisse';
 import {
   BookOpen,
   Copy,
@@ -21,6 +21,7 @@ import type {
   WeeklyDigest,
   WeeklyPoint,
 } from '../types';
+import { InboxFilterSheet } from './InboxFilterSheet';
 import { SparkBarChart } from './SparkBarChart';
 import { SwipeMessageCard } from './SwipeMessageCard';
 import {
@@ -234,87 +235,61 @@ export function InboxFeedView(p: InboxFeedViewProps) {
               </div>
               <button
                 type="button"
-                className={`inbox-filter-btn ${activeTag !== null ? 'inbox-filter-btn--active' : ''}`}
-                aria-label="فیلتر برچسب‌ها"
-                title="فیلتر برچسب‌ها"
+                className={`inbox-filter-btn ${filter !== 'all' || activeTag !== null ? 'inbox-filter-btn--active' : ''}`}
+                aria-label="فیلتر پیام‌ها"
+                title="فیلتر پیام‌ها"
                 onClick={() => {
                   setTagSheetOpen(true);
                 }}
               >
                 <SlidersHorizontal size={16} />
-                {activeTag !== null ? (
+                {filter !== 'all' || activeTag !== null ? (
                   <span className="inbox-filter-dot" aria-hidden="true" />
                 ) : null}
               </button>
             </div>
 
-            <div className="inbox-folder-strip" aria-label="پوشه‌های هوشمند">
-              {SMART_FOLDERS.map((f) => (
-                <button
-                  key={f.id}
-                  type="button"
-                  className={`filter-pill filter-pill--compact ${filter === f.id ? 'filter-pill--active' : ''}`}
-                  onClick={() => {
-                    setFilter(f.id);
-                  }}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
-
-            {activeTag !== null ? (
+            {filter !== 'all' || activeTag !== null ? (
               <div className="row" style={{ gap: 6 }}>
-                <button
-                  type="button"
-                  className="preset-chip theme-swatch--active row"
-                  style={{ gap: 4 }}
-                  onClick={() => {
-                    setActiveTag(null);
-                  }}
-                >
-                  <span>#{activeTag}</span>
-                  <X size={12} />
-                </button>
+                {filter !== 'all' ? (
+                  <button
+                    type="button"
+                    className="preset-chip theme-swatch--active row"
+                    style={{ gap: 4 }}
+                    onClick={() => {
+                      setFilter('all');
+                    }}
+                  >
+                    <span>{SMART_FOLDERS.find((f) => f.id === filter)?.label ?? filter}</span>
+                    <X size={12} />
+                  </button>
+                ) : null}
+                {activeTag !== null ? (
+                  <button
+                    type="button"
+                    className="preset-chip theme-swatch--active row"
+                    style={{ gap: 4 }}
+                    onClick={() => {
+                      setActiveTag(null);
+                    }}
+                  >
+                    <span>#{activeTag}</span>
+                    <X size={12} />
+                  </button>
+                ) : null}
               </div>
             ) : null}
           </div>
 
-          <Sheet
+          <InboxFilterSheet
             open={tagSheetOpen}
             onOpenChange={setTagSheetOpen}
-            title="فیلتر برچسب پیام‌ها"
-            closeButton
-            handle
-          >
-            <div className="sheet-stack">
-              <div className="chip-wrap">
-                <button
-                  type="button"
-                  className={`preset-chip ${activeTag === null ? 'theme-swatch--active' : ''}`}
-                  onClick={() => {
-                    setActiveTag(null);
-                    setTagSheetOpen(false);
-                  }}
-                >
-                  همه برچسب‌ها
-                </button>
-                {MESSAGE_TAGS.map((tag) => (
-                  <button
-                    key={tag}
-                    type="button"
-                    className={`preset-chip ${activeTag === tag ? 'theme-swatch--active' : ''}`}
-                    onClick={() => {
-                      setActiveTag(activeTag === tag ? null : tag);
-                      setTagSheetOpen(false);
-                    }}
-                  >
-                    #{tag}
-                  </button>
-                ))}
-              </div>
-            </div>
-          </Sheet>
+            filter={filter}
+            setFilter={setFilter}
+            activeTag={activeTag}
+            setActiveTag={setActiveTag}
+            folders={SMART_FOLDERS}
+          />
 
           <SectionHeader title="پیام‌های دریافتی" />
           <div className="inbox-action-grid">
@@ -439,11 +414,11 @@ export function InboxFeedView(p: InboxFeedViewProps) {
                     {item.reaction ? <span style={{ fontSize: 13 }}>{item.reaction}</span> : null}
                   </div>
                   <div className="msg-card-meta">
-                    {item.tag ? <span className="tag-badge">#{item.tag}</span> : null}
                     <div className="msg-datetime">
                       <span>{dt.date}</span>
                       <span className="msg-datetime__time">{dt.time}</span>
                     </div>
+                    {item.tag ? <span className="tag-badge">#{item.tag}</span> : null}
                   </div>
                 </div>
                 <p className="msg-body">

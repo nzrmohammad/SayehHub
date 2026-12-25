@@ -5,6 +5,7 @@ import { env } from '../../config/env.js';
 import { clearPendingState, setPendingState } from '../../lib/state-store.js';
 import { findPollByCode } from '../../services/poll.service.js';
 import { registerReferralIfEligible } from '../../services/referral.service.js';
+import { promptPhoneVerification } from './settings.composer.js';
 import { findLinkTargetForSend, upsertTelegramUser } from '../../services/user.service.js';
 import {
   buildBackToMenuKeyboard,
@@ -27,6 +28,10 @@ startComposer.command('start', async (ctx) => {
   });
 
   const payload = ctx.match.trim();
+  if (payload === 'verify') {
+    await promptPhoneVerification(ctx);
+    return;
+  }
   if (payload.startsWith('poll_')) {
     const poll = await findPollByCode(payload);
     if (!poll) {

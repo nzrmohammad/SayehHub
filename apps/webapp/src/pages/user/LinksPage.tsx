@@ -1,9 +1,10 @@
 import { FA_MESSAGES, ICEBREAKER_CHALLENGES, LIMITS, toPersianDigits } from '@sayeh/shared';
 import { Button, Input, SegmentedControl, Sheet, Switch } from 'glisse';
-import { Ban, Clock, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
+import { BarChart3, Ban, Clock, Copy, Plus, SlidersHorizontal, Trash2 } from 'lucide-react';
 import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import { apiClient, ApiError } from '../../api/client';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
+import { LinkReportSheet } from '../../components/LinkReportSheet';
 import {
   EmptyState,
   formatPersianDate,
@@ -31,8 +32,10 @@ export function LinksPage() {
   const [deleteTargetId, setDeleteTargetId] = useState<string | null>(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [editLinkId, setEditLinkId] = useState<string | null>(null);
+  const [reportLinkId, setReportLinkId] = useState<string | null>(null);
 
   const editLink = links.find((l) => l.id === editLinkId) ?? null;
+  const reportLink = links.find((l) => l.id === reportLinkId) ?? null;
 
   const load = useCallback(async () => {
     try {
@@ -150,8 +153,12 @@ export function LinksPage() {
             }
           />
 
-          {!createOpen && !editLink && error ? <InlineError message={error} /> : null}
-          {!createOpen && !editLink && feedback ? <InlineSuccess message={feedback} /> : null}
+          {!createOpen && !editLink && !reportLink && error ? (
+            <InlineError message={error} />
+          ) : null}
+          {!createOpen && !editLink && !reportLink && feedback ? (
+            <InlineSuccess message={feedback} />
+          ) : null}
 
           {links.length === 0 ? (
             <EmptyState
@@ -210,16 +217,30 @@ export function LinksPage() {
                   </div>
 
                   <div className="row-between">
-                    <Button
-                      size="sm"
-                      variant="glass"
-                      icon={<SlidersHorizontal size={14} />}
-                      onClick={() => {
-                        setEditLinkId(link.id);
-                      }}
-                    >
-                      تنظیمات
-                    </Button>
+                    <div className="row" style={{ gap: 8 }}>
+                      <button
+                        type="button"
+                        className="link-copy-btn"
+                        aria-label="تنظیمات لینک"
+                        title="تنظیمات لینک"
+                        onClick={() => {
+                          setEditLinkId(link.id);
+                        }}
+                      >
+                        <SlidersHorizontal size={15} />
+                      </button>
+                      <button
+                        type="button"
+                        className="link-copy-btn"
+                        aria-label="گزارش لینک"
+                        title="گزارش لینک"
+                        onClick={() => {
+                          setReportLinkId(link.id);
+                        }}
+                      >
+                        <BarChart3 size={15} />
+                      </button>
+                    </div>
                     <button
                       type="button"
                       className="link-delete-btn"
@@ -450,6 +471,17 @@ export function LinksPage() {
               </div>
             ) : null}
           </Sheet>
+
+          <LinkReportSheet
+            link={reportLink}
+            botUsername={botUsername}
+            onClose={() => {
+              setReportLinkId(null);
+            }}
+            onCopy={(code) => {
+              void handleCopy(code);
+            }}
+          />
 
           <ConfirmDialog
             open={deleteTargetId !== null}

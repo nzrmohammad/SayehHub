@@ -38,6 +38,7 @@ model User {
   acceptsMessages  Boolean  @default(true)
   isActive         Boolean  @default(true)
   isBanned         Boolean  @default(false)
+  phoneVerifiedAt  DateTime?
 
   // Atomic counter for collision-free recipient-scoped alias numbering (ناشناس #N)
   lastAliasNumber  Int      @default(0)

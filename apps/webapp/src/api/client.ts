@@ -71,6 +71,7 @@ export const apiClient: ApiClient = {
   listLinks: () => activeApi().listLinks(),
   createLink: (label) => activeApi().createLink(label),
   patchLink: (id, body) => activeApi().patchLink(id, body),
+  getLinkReport: (id) => activeApi().getLinkReport(id),
   deleteLink: (id) => activeApi().deleteLink(id),
   toggleAcceptMessages: () => activeApi().toggleAcceptMessages(),
   updateMediaSettings: (patch) => activeApi().updateMediaSettings(patch),

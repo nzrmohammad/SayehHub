@@ -11,6 +11,7 @@ import type {
   ReferralSummary,
   ScheduledPostItem,
   ShareLinkItem,
+  ShareLinkReport,
   SponsorCheckStatus,
   StarsStatus,
   SupportTicketItem,
@@ -176,6 +177,7 @@ export const realUserApi = {
       method: 'PATCH',
       body: JSON.stringify(body),
     }),
+  getLinkReport: (id: string) => request<{ report: ShareLinkReport }>(`/api/links/${id}/report`),
   deleteLink: (id: string) => request<{ ok: boolean }>(`/api/links/${id}`, { method: 'DELETE' }),
 
   toggleAcceptMessages: () =>

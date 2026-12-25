@@ -10,6 +10,7 @@ export interface UserSummaryDTO {
   receivedCount: number;
   unreadCount: number;
   isBanned: boolean;
+  phoneVerified: boolean;
 }
 
 export interface InternalLinkTarget {
@@ -40,6 +41,7 @@ export async function upsertTelegramUser(input: {
       receivedCount: true,
       unreadCount: true,
       isBanned: true,
+      phoneVerifiedAt: true,
       shareLinks: {
         orderBy: [{ isDefault: 'desc' }, { createdAt: 'asc' }],
         select: { id: true, code: true, prompt: true },
@@ -83,6 +85,7 @@ export async function upsertTelegramUser(input: {
       receivedCount: current.receivedCount,
       unreadCount: current.unreadCount,
       isBanned: existing.isBanned,
+      phoneVerified: Boolean(existing.phoneVerifiedAt),
     };
   }
 
@@ -120,7 +123,16 @@ export async function upsertTelegramUser(input: {
     receivedCount: created.receivedCount,
     unreadCount: created.unreadCount,
     isBanned: false,
+    phoneVerified: false,
   };
+}
+
+export async function markUserPhoneVerified(telegramId: bigint): Promise<boolean> {
+  const result = await prisma.user.updateMany({
+    where: { telegramId },
+    data: { phoneVerifiedAt: new Date() },
+  });
+  return result.count > 0;
 }
 
 export async function findLinkTargetForSend(

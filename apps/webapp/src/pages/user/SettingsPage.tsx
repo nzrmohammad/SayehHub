@@ -3,7 +3,7 @@ import { AccordionSection, type SettingsTab } from '../../components/SettingsAcc
 import { SettingsAppearanceTab } from '../../components/SettingsAppearanceTab';
 import { SettingsSecurityTab } from '../../components/SettingsSecurityTab';
 import { FA_MESSAGES, LIMITS, toPersianDigits } from '@sayeh/shared';
-import { Button, Input, SegmentedControl, Sheet, Switch } from 'glisse';
+import { Button, Input, SegmentedControl, Sheet } from 'glisse';
 import { Clock, Copy, LifeBuoy, Radio, Sparkles, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient, ApiError } from '../../api/client';
@@ -11,7 +11,6 @@ import { ConfirmDialog } from '../../components/ConfirmDialog';
 import { hasAppPin, saveAppPin } from '../../components/LockScreen';
 import {
   formatPersianDate,
-  GlassCard,
   InlineError,
   InlineSuccess,
   LoadingState,
@@ -42,12 +41,12 @@ const TICKET_STATUS_LABEL: Record<string, string> = {
 
 export function SettingsPage(props: {
   acceptsMessages: boolean;
+  phoneVerified?: boolean;
   linkCode?: string;
   displayName?: string;
   username?: string | null;
   photoUrl?: string | null;
   settings: UserSettings;
-  onAcceptsChange: (val: boolean) => void;
   onSettingsChange: (next: UserSettings) => void;
   onAccountDeleted: () => void;
 }) {
@@ -144,12 +143,13 @@ export function SettingsPage(props: {
 
   // Profile completion percentage
   const completedSteps = [
+    Boolean(props.phoneVerified),
     Boolean(props.settings.channelUsername),
     quickReplies.length > 0,
     pinEnabled,
     quietEnabled,
   ].filter(Boolean).length;
-  const completionPct = Math.round((completedSteps / 4) * 100);
+  const completionPct = Math.round((completedSteps / 5) * 100);
 
   return (
     <div className="stack">
@@ -158,6 +158,8 @@ export function SettingsPage(props: {
         {...(props.username ? { username: props.username } : {})}
         {...(props.photoUrl ? { photoUrl: props.photoUrl } : {})}
         acceptsMessages={props.acceptsMessages}
+        phoneVerified={Boolean(props.phoneVerified)}
+        botUsername={botUsername}
         isPro={stars?.isPro ?? false}
         completionPct={completionPct}
       />
@@ -184,48 +186,26 @@ export function SettingsPage(props: {
       {/* ── Tab 1: حساب (Account) ── */}
       {subTab === 'account' ? (
         <div className="stack">
-          <GlassCard className="row-between">
-            <div>
-              <strong>دریافت پیام جدید</strong>
-              <div className="text-secondary" style={{ fontSize: 12 }}>
-                {props.acceptsMessages ? 'لینک‌های تو فعال هستند' : 'دریافت پیام موقتاً متوقف است'}
-              </div>
-            </div>
-            <Switch
-              checked={props.acceptsMessages}
-              aria-label="دریافت پیام جدید"
-              onCheckedChange={() => {
-                void apiClient
-                  .toggleAcceptMessages()
-                  .then((res) => {
-                    props.onAcceptsChange(res.acceptsMessages);
-                  })
-                  .catch(() => {
-                    setError('تغییر وضعیت دریافت پیام ناموفق بود.');
-                  });
-              }}
-            />
-          </GlassCard>
-
           {referral ? (
             <AccordionSection
               title="دعوت دوستان و امتیاز"
               subtitle={`موجودی: ${toPersianDigits(referral.creditBalance)} امتیاز • ${toPersianDigits(referral.invitedCount)} دعوت موفق`}
               icon={<Sparkles size={16} />}
             >
-              <div className="row-between">
-                <span className="mono-code">{referralUrl}</span>
-                <Button
-                  size="sm"
-                  variant="glass"
-                  icon={<Copy size={14} />}
+              <div className="link-copy-row">
+                <button
+                  type="button"
+                  className="link-copy-btn"
+                  aria-label="کپی لینک دعوت"
+                  title="کپی لینک دعوت"
                   onClick={() => {
                     void navigator.clipboard.writeText(referralUrl).catch(() => undefined);
                     setFeedback('لینک دعوت کپی شد!');
                   }}
                 >
-                  کپی
-                </Button>
+                  <Copy size={15} />
+                </button>
+                <span className="mono-code link-copy-url">{referralUrl}</span>
               </div>
               <div className="text-secondary" style={{ fontSize: 11 }}>
                 فقط {toPersianDigits(referral.nextBonusAt)} دعوت تا لینک هدیه بعدی (+

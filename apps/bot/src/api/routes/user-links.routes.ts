@@ -1,6 +1,7 @@
 import { LIMITS } from '@sayeh/shared';
 import type { FastifyInstance } from 'fastify';
 import { env } from '../../config/env.js';
+import { getShareLinkReport } from '../../services/link-report.service.js';
 import {
   createAdditionalShareLink,
   deleteShareLink,
@@ -101,6 +102,14 @@ export function registerUserLinkRoutes(server: FastifyInstance): void {
       return reply.code(400).send({ error: 'NO_UPDATE' });
     }
     return result;
+  });
+
+  server.get<{ Params: { id: string } }>('/api/links/:id/report', async (request, reply) => {
+    const auth = await authenticate(request, reply);
+    if (!auth) return;
+    const report = await getShareLinkReport(auth.user.id, request.params.id);
+    if (!report) return reply.code(404).send({ error: 'NOT_FOUND' });
+    return { report };
   });
 
   server.delete<{ Params: { id: string } }>('/api/links/:id', async (request, reply) => {

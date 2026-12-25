@@ -35,6 +35,7 @@ export const previewUserApi = {
         acceptsMessages: pv.previewAcceptsMessages,
         receivedCount: counts.receivedCount,
         unreadCount: counts.unreadCount,
+        phoneVerified: false,
       },
       settings: pv.previewSettings,
       isAdmin: true,
@@ -450,6 +451,33 @@ export const previewUserApi = {
       };
     });
     return Promise.resolve({ ok: true, isActive, code: body.alias });
+  },
+
+  getLinkReport: async (id: string) => {
+    const link = pv.previewLinks.find((l) => l.id === id);
+    return Promise.resolve({
+      report: {
+        linkId: id,
+        clickCount: link?.clickCount ?? 0,
+        messageCount: link?.messageCount ?? 0,
+        uniqueSenders: Math.min(link?.messageCount ?? 0, 3),
+        unreadCount: 0,
+        unansweredCount: 0,
+        peakHour: 20,
+        topTag: 'اعتراف',
+        topReaction: '❤️',
+        dailySeries: [
+          { date: '2026-12-19', count: 0 },
+          { date: '2026-12-20', count: 1 },
+          { date: '2026-12-21', count: 0 },
+          { date: '2026-12-22', count: 2 },
+          { date: '2026-12-23', count: 1 },
+          { date: '2026-12-24', count: 0 },
+          { date: '2026-12-25', count: 1 },
+        ],
+        mediaBreakdown: { text: 3, voice: 1, photo: 0, music: 1, other: 0 },
+      },
+    });
   },
 
   deleteLink: async (id: string): Promise<{ ok: boolean }> => {

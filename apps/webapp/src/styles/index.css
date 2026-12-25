@@ -333,10 +333,10 @@ body,
 
 .bottom-nav {
   position: fixed;
-  bottom: 14px;
+  bottom: 12px;
   left: 50%;
   transform: translateX(-50%);
-  width: calc(100% - 28px);
+  width: calc(100% - 20px);
   max-width: 520px;
   z-index: 20;
   display: flex;
@@ -346,6 +346,34 @@ body,
 
 .bottom-nav > * {
   pointer-events: auto;
+  max-width: 100%;
+}
+
+/* Keep 5-tab bar strictly inside mobile viewport with a crisp opaque dark obsidian surface */
+.bottom-nav .lg-tab-bar[data-icons] {
+  --lg-tab-width: min(72px, calc((100vw - 36px) / 5));
+  --lg-tab-height: 52px;
+  --lg-lens-grow-x: 10px;
+  --lg-lens-grow-y: 8px;
+  max-width: 100%;
+}
+
+.bottom-nav .lg-tab-bar > .lg-tab-bar-glass {
+  background: #141824 !important;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow:
+    0 12px 30px rgba(0, 0, 0, 0.58),
+    inset 0 1px 0 rgba(255, 255, 255, 0.1);
+}
+
+.bottom-nav .lg-tab-bar[data-icons] .lg-tab-icon > svg {
+  width: 21px;
+  height: 21px;
+}
+
+.bottom-nav .lg-tab-bar[data-icons] :is(.lg-tab, .lg-tab-copy) {
+  gap: 3px;
+  font-size: 10px;
 }
 
 .danger-text {
@@ -1104,8 +1132,9 @@ body,
 
 .msg-card-meta {
   display: flex;
-  align-items: flex-start;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 5px;
   flex-shrink: 0;
 }
 
@@ -1304,6 +1333,10 @@ body,
 
 .inbox-action-grid > * {
   min-width: 0;
+  width: 100%;
+  padding-inline: 8px !important;
+  font-size: 12px !important;
+  white-space: nowrap;
 }
 
 .sayeh-toast {

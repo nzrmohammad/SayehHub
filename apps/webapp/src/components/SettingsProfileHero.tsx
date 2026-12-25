@@ -1,11 +1,13 @@
 import { toPersianDigits } from '@sayeh/shared';
-import { Check, Crown } from 'lucide-react';
+import { Check, Crown, ShieldAlert } from 'lucide-react';
 
 export interface SettingsProfileHeroProps {
   displayName?: string;
   username?: string;
   photoUrl?: string;
   acceptsMessages: boolean;
+  phoneVerified: boolean;
+  botUsername?: string;
   isPro: boolean;
   completionPct: number;
 }
@@ -13,7 +15,6 @@ export interface SettingsProfileHeroProps {
 export function SettingsProfileHero(props: SettingsProfileHeroProps) {
   const heroName = props.displayName ?? 'کاربر سایه';
   const heroInitial = heroName.slice(0, 1).toUpperCase();
-  const stars = { isPro: props.isPro };
   const completionPct = props.completionPct;
 
   return (
@@ -24,9 +25,11 @@ export function SettingsProfileHero(props: SettingsProfileHeroProps) {
         ) : (
           <div className="profile-hero__avatar">{heroInitial}</div>
         )}
-        <span className="profile-hero__check" aria-hidden="true">
-          <Check size={13} strokeWidth={3} />
-        </span>
+        {props.phoneVerified ? (
+          <span className="profile-hero__check" aria-label="حساب تأییدشده">
+            <Check size={13} strokeWidth={3} />
+          </span>
+        ) : null}
       </div>
 
       <div className="row" style={{ gap: 6, justifyContent: 'center' }}>
@@ -40,14 +43,24 @@ export function SettingsProfileHero(props: SettingsProfileHeroProps) {
         <span className={`hero-pill ${props.acceptsMessages ? '' : 'hero-pill--muted'}`}>
           ● {props.acceptsMessages ? 'کاربر فعال' : 'دریافت متوقف'}
         </span>
-        {stars.isPro ? (
+        {props.isPro ? (
           <span className="hero-pill hero-pill--pro">
             <Crown size={12} /> Sayeh Pro
           </span>
-        ) : (
+        ) : props.phoneVerified ? (
           <span className="hero-pill">
             <Check size={12} /> حساب تأییدشده
           </span>
+        ) : (
+          <a
+            href={`https://t.me/${props.botUsername ?? 'SayehHubBot'}?start=verify`}
+            target="_blank"
+            rel="noreferrer"
+            className="hero-pill hero-pill--muted"
+            style={{ textDecoration: 'none' }}
+          >
+            <ShieldAlert size={12} /> تأییدنشده • اشتراک شماره
+          </a>
         )}
       </div>
 
