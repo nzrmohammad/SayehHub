@@ -333,7 +333,7 @@ export function AdminApp() {
 
   return (
     <div className="app-shell">
-      <div className="ambient-backdrop" data-glisse-backdrop />
+      <div className="ambient-backdrop" />
       <main className="app-content">
         <header className="top-header">
           <div>

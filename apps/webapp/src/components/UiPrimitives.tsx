@@ -1,5 +1,5 @@
 import { toPersianDigits } from '@sayeh/shared';
-import { Glass, Spinner } from 'glisse';
+import { Spinner } from 'glisse';
 import { CheckCircle2 } from 'lucide-react';
 import { useEffect, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
@@ -10,17 +10,26 @@ export function GlassCard(props: {
   interactive?: boolean;
   onClick?: () => void;
 }) {
+  const isClickable = Boolean(props.onClick);
   return (
-    <Glass
-      variant="regular"
-      interactive={props.interactive ?? Boolean(props.onClick)}
-      className={`glass-card ${props.onClick ? 'glass-card--interactive' : ''} ${props.className ?? ''}`}
+    <div
+      className={`glass-card ${isClickable ? 'glass-card--interactive' : ''} ${props.className ?? ''}`}
       onClick={props.onClick}
-      role={props.onClick ? 'button' : undefined}
-      tabIndex={props.onClick ? 0 : undefined}
+      onKeyDown={
+        isClickable
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                props.onClick?.();
+              }
+            }
+          : undefined
+      }
+      role={isClickable ? 'button' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
     >
       {props.children}
-    </Glass>
+    </div>
   );
 }
 

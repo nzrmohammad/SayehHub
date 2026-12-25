@@ -24,7 +24,7 @@ export class ErrorBoundary extends Component<Props, State> {
     if (this.state.hasError) {
       return (
         <div className="app-shell">
-          <div className="ambient-backdrop" data-glisse-backdrop />
+          <div className="ambient-backdrop" />
           <main className="app-content">
             <EmptyState
               title="خطای موقت در نمایش صفحه"
