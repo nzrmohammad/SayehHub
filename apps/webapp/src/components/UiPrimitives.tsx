@@ -115,3 +115,17 @@ export function formatPersianDate(iso: string): string {
     timeZone: 'Asia/Tehran',
   }).format(new Date(iso));
 }
+
+export function formatPersianDateParts(iso: string): { date: string; time: string } {
+  const value = new Date(iso);
+  return {
+    date: new Intl.DateTimeFormat('fa-IR', {
+      dateStyle: 'medium',
+      timeZone: 'Asia/Tehran',
+    }).format(value),
+    time: new Intl.DateTimeFormat('fa-IR', {
+      timeStyle: 'short',
+      timeZone: 'Asia/Tehran',
+    }).format(value),
+  };
+}

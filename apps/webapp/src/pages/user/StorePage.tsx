@@ -1,6 +1,6 @@
 import { TENANT_PLANS, toPersianDigits } from '@sayeh/shared';
 import { Button, Input, Sheet } from 'glisse';
-import { Bot, CheckCircle2, Crown, ShieldOff, Sparkles, Star, Ticket, Trash2 } from 'lucide-react';
+import { Bot, CheckCircle2, Crown, Sparkles, Star, Ticket, Trash2 } from 'lucide-react';
 import { useCallback, useEffect, useState } from 'react';
 import { apiClient } from '../../api/client';
 import { ConfirmDialog } from '../../components/ConfirmDialog';
@@ -13,12 +13,10 @@ import {
   LoadingState,
   SectionHeader,
 } from '../../components/UiPrimitives';
-import type { SponsorCheckStatus, StarsStatus, StorePackageItem, TenantBotItem } from '../../types';
+import type { StorePackageItem, TenantBotItem } from '../../types';
 
 export function StorePage() {
-  const [stars, setStars] = useState<StarsStatus | null>(null);
   const [packages, setPackages] = useState<StorePackageItem[]>([]);
-  const [sponsor, setSponsor] = useState<SponsorCheckStatus | null>(null);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -37,17 +35,13 @@ export function StorePage() {
   const load = useCallback(async () => {
     try {
       setError(null);
-      const [sRes, pkgRes, spRes, tnRes] = await Promise.all([
-        apiClient.getStarsStatus(),
+      const [pkgRes, tnRes] = await Promise.all([
         apiClient.listPackages(),
-        apiClient.getSponsorStatus(),
         apiClient.listMyTenants(),
       ]);
-      setStars(sRes);
       setPackages(
         pkgRes.packages.filter((p) => p.category === 'USER_PERK' || p.category === 'CREDIT_PACK'),
       );
-      setSponsor(spRes);
       setTenants(tnRes.bots);
     } catch {
       setError('بارگذاری فروشگاه ناموفق بود.');
@@ -78,63 +72,16 @@ export function StorePage() {
     }
   };
 
-  if (loading || !stars) return <LoadingState />;
+  if (loading) return <LoadingState />;
+
+  const anySheetOpen = promoOpen || botModalOpen;
 
   return (
     <div className="stack">
       <SectionHeader title="فروشگاه سایه" />
 
-      {error ? <InlineError message={error} /> : null}
-      {feedback ? <InlineSuccess message={feedback} /> : null}
-
-      <GlassCard className="row-between">
-        <div className="row" style={{ fontSize: 13 }}>
-          <Ticket size={16} className="text-accent" />
-          <div>
-            <strong>کد تخفیف / هدیه</strong>
-            <div className="text-secondary" style={{ fontSize: 11 }}>
-              امتیاز، روز Pro یا لینک اضافه دریافت کن
-            </div>
-          </div>
-        </div>
-        <Button
-          size="sm"
-          variant="glass"
-          onClick={() => {
-            setPromoOpen(true);
-          }}
-        >
-          ثبت کد
-        </Button>
-      </GlassCard>
-
-      <GlassCard className={`stack ${stars.isPro ? 'store-card--featured' : ''}`}>
-        <div className="row-between">
-          <div className="row">
-            <Crown size={20} className="text-accent" />
-            <div>
-              <strong>{stars.isPro ? 'اشتراک Sayeh Pro فعال است' : 'حساب استاندارد'}</strong>
-              <div className="text-secondary" style={{ fontSize: 12 }}>
-                {stars.isPro && stars.proUntil
-                  ? `اعتبار تا ${formatPersianDate(stars.proUntil)}`
-                  : 'با Pro عضویت اجباری اسپانسر حذف می‌شود'}
-              </div>
-            </div>
-          </div>
-          <span className="tip-badge">
-            <Star size={12} fill="currentColor" /> {toPersianDigits(stars.balance)}
-          </span>
-        </div>
-
-        <div className="row" style={{ fontSize: 12 }}>
-          <span className="badge-accent">+{toPersianDigits(stars.bonusLinkSlots)} لینک اضافه</span>
-          {sponsor?.bypassedByPro ? (
-            <span className="badge-accent">
-              <ShieldOff size={12} /> بدون اسپانسر
-            </span>
-          ) : null}
-        </div>
-      </GlassCard>
+      {!anySheetOpen && error ? <InlineError message={error} /> : null}
+      {!anySheetOpen && feedback ? <InlineSuccess message={feedback} /> : null}
 
       <div className="stack">
         {packages.length === 0 ? (
@@ -213,19 +160,6 @@ export function StorePage() {
         )}
       </div>
 
-      <GlassCard className="stack">
-        <strong style={{ fontSize: 13 }}>مزایای ویژه اشتراک Sayeh Pro</strong>
-        <ul
-          style={{ margin: 0, paddingRight: 18, fontSize: 12, lineHeight: 2 }}
-          className="text-secondary"
-        >
-          <li>دور زدن کامل عضویت اجباری کانال‌های اسپانسر</li>
-          <li>باز شدن تم‌های اختصاصی زمردی پرو و طلای شب پرو</li>
-          <li>۱۵ لینک اختصاصی اضافه برای دسته‌بندی پیام‌ها</li>
-          <li>اولویت در صف انتشار زمان‌بندی‌شده کانال</li>
-        </ul>
-      </GlassCard>
-
       <SectionHeader
         title="ساخت ربات اختصاصی (Sayeh Cloud)"
         trailing={<Bot size={16} className="text-accent" />}
@@ -239,6 +173,7 @@ export function StorePage() {
           variant="filled"
           icon={<Bot size={15} />}
           onClick={() => {
+            setError(null);
             setBotModalOpen(true);
           }}
         >
@@ -248,12 +183,16 @@ export function StorePage() {
 
       <Sheet
         open={promoOpen}
-        onOpenChange={setPromoOpen}
+        onOpenChange={(open) => {
+          setPromoOpen(open);
+          if (!open) setError(null);
+        }}
         title="ثبت کد تخفیف و هدیه"
         closeButton
         handle
       >
-        <div className="stack" style={{ padding: 16 }}>
+        <div className="sheet-stack">
+          {error ? <InlineError message={error} /> : null}
           <Input
             value={promoCode}
             onValueChange={(v) => {
@@ -294,12 +233,16 @@ export function StorePage() {
 
       <Sheet
         open={botModalOpen}
-        onOpenChange={setBotModalOpen}
+        onOpenChange={(open) => {
+          setBotModalOpen(open);
+          if (!open) setError(null);
+        }}
         title="اتصال ربات اختصاصی (Sayeh Cloud)"
         closeButton
         handle
       >
-        <div className="stack" style={{ padding: 16 }}>
+        <div className="sheet-stack">
+          {error ? <InlineError message={error} /> : null}
           <p className="text-secondary" style={{ margin: 0, fontSize: 12, lineHeight: 1.7 }}>
             توکن @BotFather با <code>AES-256-GCM</code> رمزنگاری می‌شود و پس از{' '}
             <strong>تایید ادمین</strong> فعال خواهد شد.
@@ -433,6 +376,28 @@ export function StorePage() {
           </div>
         </GlassCard>
       ))}
+
+      <GlassCard className="row-between">
+        <div className="row" style={{ fontSize: 13 }}>
+          <Ticket size={16} className="text-accent" />
+          <div>
+            <strong>کد تخفیف / هدیه</strong>
+            <div className="text-secondary" style={{ fontSize: 11 }}>
+              امتیاز، روز Pro یا لینک اضافه دریافت کن
+            </div>
+          </div>
+        </div>
+        <Button
+          size="sm"
+          variant="glass"
+          onClick={() => {
+            setError(null);
+            setPromoOpen(true);
+          }}
+        >
+          ثبت کد
+        </Button>
+      </GlassCard>
 
       <ConfirmDialog
         open={deleteTenantTarget !== null}

@@ -150,8 +150,8 @@ export function LinksPage() {
             }
           />
 
-          {error ? <InlineError message={error} /> : null}
-          {feedback ? <InlineSuccess message={feedback} /> : null}
+          {!createOpen && !editLink && error ? <InlineError message={error} /> : null}
+          {!createOpen && !editLink && feedback ? <InlineSuccess message={feedback} /> : null}
 
           {links.length === 0 ? (
             <EmptyState
@@ -238,12 +238,16 @@ export function LinksPage() {
 
           <Sheet
             open={createOpen}
-            onOpenChange={setCreateOpen}
+            onOpenChange={(open) => {
+              setCreateOpen(open);
+              if (!open) setError(null);
+            }}
             title="ساخت لینک اختصاصی جدید"
             closeButton
             handle
           >
-            <div className="stack" style={{ padding: 16 }}>
+            <div className="sheet-stack">
+              {error ? <InlineError message={error} /> : null}
               <Input
                 value={newLabel}
                 onValueChange={setNewLabel}
@@ -299,7 +303,10 @@ export function LinksPage() {
           <Sheet
             open={editLink !== null}
             onOpenChange={(open) => {
-              if (!open) setEditLinkId(null);
+              if (!open) {
+                setEditLinkId(null);
+                setError(null);
+              }
             }}
             title="تنظیمات لینک اختصاصی"
             closeButton
@@ -307,6 +314,8 @@ export function LinksPage() {
           >
             {editLink ? (
               <div className="sheet-stack">
+                {error ? <InlineError message={error} /> : null}
+                {feedback ? <div className="inline-success">{feedback}</div> : null}
                 <div className="sheet-url-box">
                   <button
                     type="button"

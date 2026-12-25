@@ -128,6 +128,7 @@ export function InboxPage({
   }, [filter, search, activeTag, fetchPage]);
 
   const handleOpen = async (item: MessageItem) => {
+    setError(null);
     setFeedback(null);
     setReplyText('');
     setThread([]);
@@ -403,8 +404,8 @@ export function InboxPage({
         setActiveTag={setActiveTag}
         loading={loading}
         items={items}
-        error={error}
-        feedback={feedback}
+        error={selected ? null : error}
+        feedback={selected ? null : feedback}
         nextCursor={nextCursor}
         busyAction={busyAction}
         setConfirmClearReadOpen={setConfirmClearReadOpen}
@@ -436,7 +437,15 @@ export function InboxPage({
       />
       <MessageDetailSheet
         selected={selected}
-        setSelected={setSelected}
+        setSelected={(m) => {
+          setSelected(m);
+          if (!m) {
+            setError(null);
+            setFeedback(null);
+          }
+        }}
+        error={error}
+        feedback={feedback}
         setItems={setItems}
         senderTitle={senderTitle}
         anonymizeVoice={anonymizeVoice}

@@ -19,12 +19,14 @@ import {
 import { apiClient } from '../api/client';
 import { formatAnonymousAlias } from '@sayeh/shared';
 import type { MessageItem, QuickReplyItem, ThreadMessageItem } from '../types';
-import { formatPersianDate, GlassCard } from './UiPrimitives';
+import { formatPersianDate, GlassCard, InlineError } from './UiPrimitives';
 
 export interface MessageDetailSheetProps {
   selected: MessageItem | null;
   setSelected: (m: MessageItem | null) => void;
   setItems: (updater: (prev: MessageItem[]) => MessageItem[]) => void;
+  error?: string | null;
+  feedback?: string | null;
   senderTitle: (m: MessageItem) => string;
   anonymizeVoice: boolean;
   thread: ThreadMessageItem[];
@@ -55,6 +57,8 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
     selected,
     setSelected,
     setItems,
+    error,
+    feedback,
     senderTitle,
     anonymizeVoice,
     thread,
@@ -94,6 +98,12 @@ export function MessageDetailSheet(p: MessageDetailSheetProps) {
     >
       {selected ? (
         <div className="sheet-stack">
+          {error ? <InlineError message={error} /> : null}
+          {feedback ? (
+            <div className="inline-success" role="status">
+              {feedback}
+            </div>
+          ) : null}
           <div className="sheet-msg-box">
             <span className="text-secondary" style={{ fontSize: 11.5 }}>
               {formatPersianDate(selected.createdAt)} •{' '}

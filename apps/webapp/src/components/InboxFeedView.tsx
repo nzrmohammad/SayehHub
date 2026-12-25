@@ -25,7 +25,7 @@ import { SparkBarChart } from './SparkBarChart';
 import { SwipeMessageCard } from './SwipeMessageCard';
 import {
   EmptyState,
-  formatPersianDate,
+  formatPersianDateParts,
   GlassCard,
   InlineError,
   InlineSuccess,
@@ -348,6 +348,7 @@ export function InboxFeedView(p: InboxFeedViewProps) {
           {items.map((item) => {
             const musicHit = detectMusicLink(item.text);
             const isMusic = item.mediaType === 'AUDIO' || musicHit !== null;
+            const dt = formatPersianDateParts(item.createdAt);
             return (
               <SwipeMessageCard
                 key={item.id}
@@ -362,8 +363,8 @@ export function InboxFeedView(p: InboxFeedViewProps) {
                   handleSwipeDelete(item);
                 }}
               >
-                <div className="row-between">
-                  <div className="row">
+                <div className="msg-card-head">
+                  <div className="msg-card-sender">
                     {item.isPinned ? <Pin size={13} className="text-accent" /> : null}
                     {!item.isRead ? <span className="unread-dot" aria-label="خوانده‌نشده" /> : null}
                     <strong>{senderTitle(item)}</strong>
@@ -393,7 +394,6 @@ export function InboxFeedView(p: InboxFeedViewProps) {
                         <UserCheck size={11} /> {item.clueTag}
                       </span>
                     ) : null}
-                    {item.tag ? <span className="tag-badge">#{item.tag}</span> : null}
                     {isMusic ? (
                       <span className="badge-accent row" style={{ gap: 4 }}>
                         <Music size={11} /> {musicHit ? musicHit.label : 'آهنگ'}
@@ -405,9 +405,13 @@ export function InboxFeedView(p: InboxFeedViewProps) {
                     {item.isStarred ? <Star size={14} fill="currentColor" /> : null}
                     {item.reaction ? <span style={{ fontSize: 13 }}>{item.reaction}</span> : null}
                   </div>
-                  <span className="text-muted" style={{ fontSize: 12 }}>
-                    {formatPersianDate(item.createdAt)}
-                  </span>
+                  <div className="msg-card-meta">
+                    {item.tag ? <span className="tag-badge">#{item.tag}</span> : null}
+                    <div className="msg-datetime">
+                      <span>{dt.date}</span>
+                      <span className="msg-datetime__time">{dt.time}</span>
+                    </div>
+                  </div>
                 </div>
                 <p className="msg-body">
                   {item.text ?? `[${FA_MESSAGES.mediaLabels[item.mediaType]}]`}
